@@ -16,12 +16,14 @@ localStorage.setItem("cart", JSON.stringify(cart));
 alert("Véhicule ajouté au panier !");
 };
 
+const imageUrl = Array.isArray(vehicle.images) ? vehicle.images[0] : vehicle.images;
+
 return (
 <div className="group block bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-500">
 <Link href={`/vehicules/${vehicle.id}`}>
 <div className="relative h-56 overflow-hidden">
 <img
-src={vehicle.images || "/images/car1.jpg"}
+src={imageUrl || "/images/car1.jpg"}
 alt={`${vehicle.brand} ${vehicle.model}`}
 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
 />

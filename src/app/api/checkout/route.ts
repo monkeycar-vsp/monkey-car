@@ -33,3 +33,5 @@ return NextResponse.json({ url: session.url });
 return NextResponse.json({ error: err.message }, { status: 500 });
 }
 }
+}
+}
