@@ -1,86 +1,450 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { loadStripe } from "@stripe/stripe-js";
 
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+type Checkout = {
+  delivery: boolean;
+  address: string;
+  country: string;
+  payOnDelivery: boolean;
+  vehicleTotal: number;
+  deliveryFee: number;
+  amountToPayNow: number;
+  amountOnDelivery: number;
+  cart: any[];
+};
 
 export default function CommandePage() {
- const [cart, setCart] = useState<any[]>([]);
- const [form, setForm] = useState({ name: "", email: "", phone: "", address: "" });
- const [loading, setLoading] = useState(false);
- const router = useRouter();
+  const router = useRouter();
 
- useEffect(() => {
- const saved = localStorage.getItem("cart");
- if (saved) setCart(JSON.parse(saved));
- }, []);
+  const [loading, setLoading] = useState(false);
+  const [checkout, setCheckout] = useState<Checkout | null>(null);
+  const [erreurs, setErreurs] = useState<Record<string, string>>({});
 
- const total = cart.reduce((sum, item) => sum + (item.price || item.prix || 0) * (item.quantity || 1), 0);
+  const [nom, setNom] = useState("");
+  const [mail, setMail] = useState("");
+  const [telephone, setTelephone] = useState("");
+  const [adresse, setAdresse] = useState("");
 
- const handleSubmit = async (e: any) => {
- e.preventDefault();
- setLoading(true);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("monkeycar_checkout");
 
- try {
- // Enregistre la commande dans Supabase d'abord
- const suivi = "MC-" + Date.now().toString().slice(-6);
- 
- const { error: dbError } = await supabase.from("commandes").insert({
- nom: form.name,
- email: form.email,
- telephone: form.phone,
- adresse: form.address,
- total: total,
- vehicules: JSON.stringify(cart),
- suivi: suivi,
- });
+      if (!saved) {
+        router.replace("/panier");
+        return;
+      }
 
- if (dbError) {
- alert("Erreur base de données : " + dbError.message);
- setLoading(false);
- return;
- }
+      const parsed = JSON.parse(saved);
 
- // Crée la session Stripe
- const res = await fetch("/api/checkout", {
- method: "POST",
- headers: { "Content-Type": "application/json" },
- body: JSON.stringify({ items: cart }),
- });
+      if (
+        !parsed ||
+        !Array.isArray(parsed.cart) ||
+        parsed.cart.length === 0
+      ) {
+        router.replace("/panier");
+        return;
+      }
 
- const data = await res.json();
+      setCheckout(parsed);
+      setAdresse(parsed.delivery ? parsed.address || "" : "");
+    } catch (error) {
+      console.error("Erreur de lecture de la commande :", error);
+      router.replace("/panier");
+    }
+  }, [router]);
 
- if (data.url) {
- localStorage.removeItem("cart");
- window.location.href = data.url;
- } else {
- alert("Erreur paiement : " + (data.error || "Inconnue"));
- }
- } catch (err) {
- alert("Erreur : " + err);
- }
+  const formatPrice = (value: number) =>
+    value.toLocaleString("fr-FR") + " €";
 
- setLoading(false);
- };
+  const valider = () => {
+    const newErreurs: Record<string, string> = {};
 
- return (
- <div className="min-h-screen bg-gray-50 py-12">
- <div className="max-w-2xl mx-auto px-4">
- <h1 className="text-3xl font-bold mb-8">Finaliser la commande</h1>
- <form onSubmit={handleSubmit} className="space-y-4">
- <input required placeholder="Nom complet" className="w-full p-3 border rounded" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
- <input required type="email" placeholder="Email" className="w-full p-3 border rounded" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
- <input required placeholder="Téléphone" className="w-full p-3 border rounded" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
- <textarea required placeholder="Adresse de livraison" className="w-full p-3 border rounded" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
- <div className="text-xl font-bold">Total : {total.toLocaleString()} €</div>
- <button type="submit" disabled={loading} className="w-full bg-red-600 text-white py-3 rounded-lg disabled:opacity-50">
- {loading ? "Chargement..." : "Payer maintenant"}
- </button>
- </form>
- </div>
- </div>
- );
+    if (!nom.trim()) {
+      newErreurs.nom = "Le nom est obligatoire.";
+    }
+
+    if (!mail.trim()) {
+      newErreurs.mail = "L'adresse e-mail est obligatoire.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.trim())) {
+      newErreurs.mail = "Adresse e-mail invalide.";
+    }
+
+    if (!telephone.trim()) {
+      newErreurs.telephone = "Le téléphone est obligatoire.";
+    }
+
+    if (checkout?.delivery && !adresse.trim()) {
+      newErreurs.adresse = "L'adresse de livraison est obligatoire.";
+    }
+
+    setErreurs(newErreurs);
+
+    return Object.keys(newErreurs).length === 0;
+  };
+
+  const confirmerCommande = async () => {
+    if (loading || !checkout || !valider()) return;
+
+    setLoading(true);
+
+    try {
+      if (
+        !Array.isArray(checkout.cart) ||
+        checkout.cart.length === 0
+      ) {
+        throw new Error("Votre panier est vide.");
+      }
+
+      // Vérification des véhicules et des prix.
+      const cart = checkout.cart.map((item: any) => {
+        if (!item || item.id === undefined) {
+          throw new Error("Un véhicule du panier est invalide.");
+        }
+
+        const price = Number(item.price ?? item.prix);
+        const quantity = Number(item.quantity || 1);
+
+        if (
+          !Number.isFinite(price) ||
+          price <= 0 ||
+          !Number.isInteger(quantity) ||
+          quantity < 1
+        ) {
+          throw new Error("Le prix ou la quantité d'un véhicule est invalide.");
+        }
+
+        const availability = String(
+          item.availability ??
+          item["disponibilité"] ??
+          "Disponible"
+        ).trim().toLowerCase();
+
+        if (
+          availability !== "disponible" &&
+          availability !== "en stock"
+        ) {
+          throw new Error(
+            `Le véhicule ${item.brand || item.marque || ""} ${item.model || item["modèle"] || ""} n'est plus disponible.`
+          );
+        }
+
+        return {
+          ...item,
+          price,
+          quantity,
+        };
+      });
+
+      // Recalcul des montants.
+      const vehicleTotal = cart.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
+
+      const delivery = Boolean(checkout.delivery);
+
+      const country = delivery
+        ? checkout.country
+        : "";
+
+      if (delivery && !["france", "europe"].includes(country)) {
+        throw new Error("Le pays de livraison est invalide.");
+      }
+
+      const deliveryFee = delivery
+        ? country === "france"
+          ? 150
+          : 200
+        : 0;
+
+      const payOnDelivery =
+        delivery && Boolean(checkout.payOnDelivery);
+
+      const amountToPayNow = payOnDelivery
+        ? deliveryFee
+        : vehicleTotal + deliveryFee;
+
+      const amountOnDelivery = payOnDelivery
+        ? vehicleTotal
+        : 0;
+
+      if (
+        !Number.isFinite(vehicleTotal) ||
+        vehicleTotal <= 0 ||
+        !Number.isFinite(amountToPayNow) ||
+        amountToPayNow <= 0
+      ) {
+        throw new Error("Le montant de la commande est invalide.");
+      }
+
+      if (delivery && !adresse.trim()) {
+        throw new Error("L'adresse de livraison est obligatoire.");
+      }
+
+      // Numéro de suivi.
+      const suivi =
+        "MC-" +
+        Math.floor(10000000 + Math.random() * 90000000);
+
+      const orderData = {
+        nom: nom.trim(),
+        mail: mail.trim(),
+        telephone: telephone.trim(),
+        adresse: adresse.trim(),
+
+        total: vehicleTotal + deliveryFee,
+        vehicules: cart,
+
+        statut: "en_attente",
+        suivi,
+
+        total_vehicules: vehicleTotal,
+        frais_livraison: deliveryFee,
+        montant_a_payer: amountToPayNow,
+        montant_a_payer_livraison: amountOnDelivery,
+
+        mode_paiement: payOnDelivery
+          ? "vehicule_livraison"
+          : "tout_en_ligne",
+
+        pays_livraison: delivery
+          ? country
+          : null,
+
+        adresse_livraison: delivery
+          ? adresse.trim()
+          : null,
+
+        statut_paiement: "en_attente",
+      };
+
+      const { error } = await supabase
+        .from("commandes")
+        .insert([orderData]);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      router.push(
+        "/livraison?num=" + encodeURIComponent(suivi)
+      );
+    } catch (error: any) {
+      console.error("Erreur de commande :", error);
+
+      alert(
+        "Erreur lors de la commande : " +
+        (error.message || "Une erreur est survenue.")
+      );
+
+      setLoading(false);
+    }
+  };
+
+  if (!checkout) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        Chargement de votre commande...
+      </div>
+    );
+  }
+
+  const vehicleTotal = checkout.cart.reduce(
+    (sum, item) =>
+      sum +
+      Number(item.price ?? item.prix ?? 0) *
+      Math.max(1, Number(item.quantity || 1)),
+    0
+  );
+
+  const deliveryFee = checkout.delivery
+    ? checkout.country === "france"
+      ? 150
+      : 200
+    : 0;
+
+  const payOnDelivery =
+    checkout.delivery && checkout.payOnDelivery;
+
+  const amountToPayNow = payOnDelivery
+    ? deliveryFee
+    : vehicleTotal + deliveryFee;
+
+  const amountOnDelivery = payOnDelivery
+    ? vehicleTotal
+    : 0;
+
+  return (
+    <div className="min-h-screen bg-gray-50 py-12 px-4">
+      <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-md p-6">
+        <h1 className="text-2xl font-bold mb-6">
+          Finaliser la commande
+        </h1>
+
+        {/* RÉCAPITULATIF */}
+
+        <div className="bg-gray-50 rounded-lg p-4 mb-6">
+          <h2 className="font-bold mb-3">
+            Récapitulatif de votre commande
+          </h2>
+
+          {checkout.cart.map((item, index) => (
+            <div
+              key={`${item.id}-${index}`}
+              className="flex justify-between gap-3 text-sm mb-2"
+            >
+              <span>
+                {item.brand || item.marque}{" "}
+                {item.model || item["modèle"]} ×{" "}
+                {item.quantity || 1}
+              </span>
+
+              <span>
+                {formatPrice(
+                  Number(item.price ?? item.prix ?? 0) *
+                  Number(item.quantity || 1)
+                )}
+              </span>
+            </div>
+          ))}
+
+          <div className="border-t mt-3 pt-3 space-y-2">
+            <p>
+              Véhicule(s) : {formatPrice(vehicleTotal)}
+            </p>
+
+            <p>
+              Livraison : {formatPrice(deliveryFee)}
+            </p>
+
+            <p className="font-bold">
+              Total : {formatPrice(vehicleTotal + deliveryFee)}
+            </p>
+
+            <p className="text-green-700 font-bold">
+              À payer maintenant par virement :{" "}
+              {formatPrice(amountToPayNow)}
+            </p>
+
+            {amountOnDelivery > 0 && (
+              <p className="text-orange-600 font-bold">
+                À payer à la livraison :{" "}
+                {formatPrice(amountOnDelivery)}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* INFORMATIONS CLIENT */}
+
+        <div className="space-y-4 mb-6">
+          <div>
+            <label className="block font-medium mb-1">
+              Nom complet *
+            </label>
+
+            <input
+              type="text"
+              placeholder="Votre nom"
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+              className="w-full border rounded-lg px-3 py-3"
+            />
+
+            {erreurs.nom && (
+              <p className="text-red-600 text-sm mt-1">
+                {erreurs.nom}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block font-medium mb-1">
+              Adresse e-mail *
+            </label>
+
+            <input
+              type="email"
+              placeholder="exemple@email.com"
+              value={mail}
+              onChange={(e) => setMail(e.target.value)}
+              className="w-full border rounded-lg px-3 py-3"
+            />
+
+            {erreurs.mail && (
+              <p className="text-red-600 text-sm mt-1">
+                {erreurs.mail}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block font-medium mb-1">
+              Téléphone *
+            </label>
+
+            <input
+              type="tel"
+              placeholder="Votre numéro de téléphone"
+              value={telephone}
+              onChange={(e) => setTelephone(e.target.value)}
+              className="w-full border rounded-lg px-3 py-3"
+            />
+
+            {erreurs.telephone && (
+              <p className="text-red-600 text-sm mt-1">
+                {erreurs.telephone}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block font-medium mb-1">
+              {checkout.delivery
+                ? "Adresse de livraison *"
+                : "Adresse de résidence"}
+            </label>
+
+            <textarea
+              placeholder="Numéro, rue, code postal, ville, pays..."
+              value={adresse}
+              onChange={(e) => setAdresse(e.target.value)}
+              className="w-full border rounded-lg px-3 py-3 h-24"
+            />
+
+            {erreurs.adresse && (
+              <p className="text-red-600 text-sm mt-1">
+                {erreurs.adresse}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* CONFIRMATION */}
+
+        <div className="bg-yellow-50 rounded-lg p-4 mb-6">
+          <p className="text-sm text-yellow-900">
+            Votre commande sera enregistrée en attente de paiement.
+            Le virement sera vérifié par notre administration avant
+            la confirmation du paiement.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={confirmerCommande}
+          disabled={loading}
+          className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-lg disabled:opacity-50 transition"
+        >
+          {loading
+            ? "Enregistrement en cours..."
+            : "Confirmer la commande"}
+        </button>
+      </div>
+    </div>
+  );
 }
