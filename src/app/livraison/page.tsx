@@ -1,8 +1,7 @@
-
 "use client";
 
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type Order = {
@@ -46,7 +45,7 @@ const ALLOWED_FILE_TYPES = [
   "application/pdf",
 ];
 
-export default function LivraisonPage() {
+function LivraisonContent() {
   const searchParams = useSearchParams();
   const numParam = searchParams.get("num");
 
@@ -92,11 +91,7 @@ export default function LivraisonPage() {
       if (!active) return;
 
       if (error) {
-        console.error(
-          "Erreur de récupération des coordonnées bancaires :",
-          error.message
-        );
-
+        console.error("Erreur coordonnées bancaires :", error.message);
         setBankSettings(emptyBankSettings);
       } else if (data) {
         setBankSettings({
@@ -221,8 +216,7 @@ export default function LivraisonPage() {
         "_"
       );
 
-      uploadedFileName =
-        `${numParam}-${Date.now()}-${safeFileName}`;
+      uploadedFileName = `${numParam}-${Date.now()}-${safeFileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("justificatifs")
@@ -280,7 +274,6 @@ export default function LivraisonPage() {
     } catch (error: unknown) {
       console.error("Erreur justificatif :", error);
 
-      // NETTOYAGE DU FICHIER SI L'ENREGISTREMENT ÉCHOUE
       if (uploadedFileName) {
         const { error: removeError } = await supabase.storage
           .from("justificatifs")
@@ -359,9 +352,7 @@ export default function LivraisonPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4">
       <div className="max-w-2xl mx-auto space-y-6">
-
         {/* SUIVI DE COMMANDE */}
-
         <div className="bg-white rounded-xl shadow-md p-6">
           <h2 className="text-xl font-bold mb-4">
             Suivre ma commande
@@ -393,9 +384,7 @@ export default function LivraisonPage() {
             <div className="mt-6">
               <div className="flex justify-between gap-1 mb-6">
                 {etapes.map((etape) => {
-                  const seuil =
-                    progressionParStatut[etape.key] ?? 0;
-
+                  const seuil = progressionParStatut[etape.key] ?? 0;
                   const actif = progression >= seuil;
 
                   return (
@@ -460,16 +449,13 @@ export default function LivraisonPage() {
         </div>
 
         {/* DÉTAILS DE LA COMMANDE */}
-
         {numParam && (
           <div className="bg-white rounded-xl shadow-md p-6">
             <h1 className="text-2xl font-bold mb-6">
               Paiement de votre commande
             </h1>
 
-            {loadingOrder && (
-              <p>Chargement de votre commande...</p>
-            )}
+            {loadingOrder && <p>Chargement de votre commande...</p>}
 
             {orderError && (
               <p className="text-red-600">{orderError}</p>
@@ -495,7 +481,6 @@ export default function LivraisonPage() {
                 </div>
 
                 {/* RÉCAPITULATIF */}
-
                 <div className="border rounded-lg p-4 mb-6 space-y-3">
                   <h2 className="font-bold text-lg">
                     Récapitulatif des montants
@@ -503,16 +488,12 @@ export default function LivraisonPage() {
 
                   <div className="flex justify-between gap-3">
                     <span>Prix du ou des véhicules</span>
-                    <strong>
-                      {formatPrice(order.total_vehicules)}
-                    </strong>
+                    <strong>{formatPrice(order.total_vehicules)}</strong>
                   </div>
 
                   <div className="flex justify-between gap-3">
                     <span>Frais de livraison</span>
-                    <strong>
-                      {formatPrice(order.frais_livraison)}
-                    </strong>
+                    <strong>{formatPrice(order.frais_livraison)}</strong>
                   </div>
 
                   <div className="border-t pt-3 flex justify-between gap-3">
@@ -546,7 +527,6 @@ export default function LivraisonPage() {
                 </div>
 
                 {/* COORDONNÉES BANCAIRES */}
-
                 <div className="border rounded-lg p-4 mb-6">
                   <h2 className="font-bold text-lg mb-3">
                     Effectuer votre virement bancaire
@@ -559,20 +539,15 @@ export default function LivraisonPage() {
                   ) : bankConfigured ? (
                     <div className="space-y-3">
                       <p>
-                        Banque :{" "}
-                        <strong>{bankSettings.banque}</strong>
+                        Banque : <strong>{bankSettings.banque}</strong>
                       </p>
 
                       <p>
-                        Titulaire :{" "}
-                        <strong>{bankSettings.titulaire}</strong>
+                        Titulaire : <strong>{bankSettings.titulaire}</strong>
                       </p>
 
                       <div>
-                        <p className="text-sm text-gray-600">
-                          IBAN
-                        </p>
-
+                        <p className="text-sm text-gray-600">IBAN</p>
                         <p className="font-mono font-semibold break-all">
                           {bankSettings.iban}
                         </p>
@@ -583,7 +558,6 @@ export default function LivraisonPage() {
                           <p className="text-sm text-gray-600">
                             BIC / SWIFT
                           </p>
-
                           <p className="font-mono font-semibold break-all">
                             {bankSettings.bic}
                           </p>
@@ -595,7 +569,6 @@ export default function LivraisonPage() {
                           <p className="font-semibold mb-1">
                             Instructions de paiement
                           </p>
-
                           <p className="text-sm whitespace-pre-wrap">
                             {bankSettings.instructions}
                           </p>
@@ -606,11 +579,7 @@ export default function LivraisonPage() {
                         <p className="font-semibold">
                           Référence du virement :
                         </p>
-
-                        <p className="font-mono text-lg">
-                          {order.suivi}
-                        </p>
-
+                        <p className="font-mono text-lg">{order.suivi}</p>
                         <p className="text-sm mt-1">
                           Indiquez impérativement ce numéro dans le motif du virement.
                         </p>
@@ -630,7 +599,6 @@ export default function LivraisonPage() {
                 </div>
 
                 {/* JUSTIFICATIF DE PAIEMENT */}
-
                 <div className="border-t pt-6">
                   <h2 className="font-semibold mb-3">
                     Envoyer votre justificatif de paiement
@@ -708,5 +676,21 @@ export default function LivraisonPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function LivraisonPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gray-50 py-12 px-4">
+          <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-md p-6">
+            Chargement de votre page de livraison...
+          </div>
+        </div>
+      }
+    >
+      <LivraisonContent />
+    </Suspense>
   );
 }
