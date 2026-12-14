@@ -5,11 +5,9 @@ import Link from "next/link";
 
 const FALLBACK_IMAGE = "/images/car1.jpg";
 
-// Récupère correctement une photo, quel que soit son format.
 function getImageUrl(images: any): string {
   if (!images) return FALLBACK_IMAGE;
 
-  // Si les photos sont enregistrées sous forme de tableau.
   if (Array.isArray(images)) {
     for (const image of images) {
       const url = getImageUrl(image);
@@ -18,14 +16,15 @@ function getImageUrl(images: any): string {
     return FALLBACK_IMAGE;
   }
 
-  // Si Supabase renvoie un texte.
   if (typeof images === "string") {
     const value = images.trim();
 
     if (!value) return FALLBACK_IMAGE;
 
-    // Vérifie si le texte contient du JSON.
-    if (value.startsWith("[") || value.startsWith("{")) {
+    if (
+      value.startsWith("[") ||
+      value.startsWith("{")
+    ) {
       try {
         return getImageUrl(JSON.parse(value));
       } catch {
@@ -33,18 +32,23 @@ function getImageUrl(images: any): string {
       }
     }
 
-    // Adresse directe d'une image.
-    if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("/")) {
+    if (
+      value.startsWith("http://") ||
+      value.startsWith("https://") ||
+      value.startsWith("/")
+    ) {
       return value;
     }
 
     return FALLBACK_IMAGE;
   }
 
-  // Si la photo est enregistrée dans un objet.
   if (typeof images === "object") {
     return getImageUrl(
-      images.url || images.src || images.publicUrl || images.public_url
+      images.url ||
+      images.src ||
+      images.publicUrl ||
+      images.public_url
     );
   }
 
@@ -53,94 +57,135 @@ function getImageUrl(images: any): string {
 
 export default function VehicleCard({ vehicle }: { vehicle: any }) {
   const addToCart = () => {
-    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    try {
+      const cart = JSON.parse(localStorage.getItem("cart") || "[]");
 
-    const existing = cart.find((item: any) => item.id === vehicle.id);
+      const existing = cart.find(
+        (item: any) => item.id === vehicle.id
+      );
 
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.push({ ...vehicle, quantity: 1 });
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({ ...vehicle, quantity: 1 });
+      }
+
+      localStorage.setItem("cart", JSON.stringify(cart));
+
+      alert("Véhicule ajouté au panier !");
+    } catch (error) {
+      console.error("Erreur panier :", error);
+      alert("Impossible d'ajouter ce véhicule au panier.");
     }
-
-    localStorage.setItem("cart", JSON.stringify(cart));
-
-    alert("Véhicule ajouté au panier !");
   };
 
-  // Photo principale.
   const imageUrl = getImageUrl(vehicle.images);
 
-  // Compatibilité avec les noms anglais et français de Supabase.
   const brand = vehicle.brand || vehicle.marque || "Marque";
   const model = vehicle.model || vehicle["modèle"] || "";
   const year = vehicle.year || vehicle["année"] || "-";
   const mileage = vehicle.mileage ?? vehicle["kilométrage"];
   const price = vehicle.price ?? vehicle.prix;
-  const condition = vehicle.condition || vehicle["condition"] || "Occasion";
+
+  const condition =
+    vehicle.condition || "Occasion";
+
   const availability =
     vehicle.availability || vehicle["disponibilité"] || "Disponible";
+
+  const isAvailable =
+    String(availability).toLowerCase().includes("disponible");
 
   const formattedMileage =
     mileage !== undefined && mileage !== null && mileage !== ""
       ? Number(mileage).toLocaleString("fr-FR")
-      : "0";
+      : "Non renseigné";
 
   const formattedPrice =
     price !== undefined && price !== null && price !== ""
       ? Number(price).toLocaleString("fr-FR")
-      : null;
+      : "Sur demande";
 
   return (
-    <div className="group block bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-500">
-      <Link href={`/vehicules/${vehicle.id}`}>
-        <div className="relative h-56 overflow-hidden">
-          <img
-            src={imageUrl}
-            alt={`${brand} ${model}`}
-            onError={(event) => {
-              event.currentTarget.onerror = null;
-              event.currentTarget.src = FALLBACK_IMAGE;
-            }}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
+    <article className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-red-200 transition duration-300">
 
-          <span
-            className={`absolute top-4 left-4 px-3 py-1 rounded-full text-sm font-bold ${
-              condition === "Neuf"
-                ? "bg-green-500"
-                : "bg-blue-500"
-            } text-white`}
-          >
-            {condition}
-          </span>
-        </div>
+      {/* PHOTO */}
+      <Link
+        href={`/vehicules/${vehicle.id}`}
+        className="block relative h-52 sm:h-48 overflow-hidden bg-gray-100"
+      >
+        <img
+          src={imageUrl}
+          alt={`${brand} ${model}`}
+          onError={(event) => {
+            event.currentTarget.onerror = null;
+            event.currentTarget.src = FALLBACK_IMAGE;
+          }}
+          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+        />
+
+        <span className="absolute top-3 left-3 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold">
+          {condition}
+        </span>
       </Link>
 
-      <div className="p-6">
-        <h3 className="text-xl font-bold">
-          {brand} {model}
-        </h3>
+      {/* INFORMATIONS */}
+      <div className="p-4">
 
-        <p className="text-gray-600 mt-1">
-          {year} • {formattedMileage} km
-        </p>
+        <Link href={`/vehicules/${vehicle.id}`}>
+          <h3 className="font-black text-lg leading-snug hover:text-red-600 transition">
+            {brand} {model}
+          </h3>
+        </Link>
 
-        <p className="text-2xl font-bold text-red-600 mt-4">
-          {formattedPrice !== null ? `${formattedPrice} €` : "Sur demande"}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-sm text-gray-600">
+          <span className="flex items-center gap-1">
+            <span className="text-gray-900">▦</span>
+            {year}
+          </span>
 
-        <span className="inline-block mt-3 text-sm text-green-600 font-semibold">
-          {availability}
-        </span>
+          <span className="flex items-center gap-1">
+            <span className="text-gray-900">◷</span>
+            {formattedMileage} km
+          </span>
+        </div>
 
-        <button
-          onClick={addToCart}
-          className="mt-4 w-full bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition"
-        >
-          Ajouter au panier
-        </button>
+        <div className="flex items-center justify-between gap-2 mt-4">
+          <p className="text-2xl font-black text-red-600">
+            {formattedPrice === "Sur demande"
+              ? formattedPrice
+              : `${formattedPrice} €`}
+          </p>
+
+          <span className={`text-xs font-bold flex items-center gap-1 ${
+            isAvailable ? "text-green-700" : "text-orange-700"
+          }`}>
+            <span className={`w-2 h-2 rounded-full ${
+              isAvailable ? "bg-green-500" : "bg-orange-500"
+            }`} />
+            {availability}
+          </span>
+        </div>
+
+        {/* BOUTONS */}
+        <div className="mt-4 grid grid-cols-1 gap-2">
+          <Link
+            href={`/vehicules/${vehicle.id}`}
+            className="w-full text-center bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl transition"
+          >
+            Voir le véhicule →
+          </Link>
+
+          <button
+            type="button"
+            onClick={addToCart}
+            disabled={!isAvailable}
+            className="w-full border border-gray-300 text-gray-800 hover:border-red-600 hover:text-red-600 font-semibold py-2.5 rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Ajouter au panier
+          </button>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }
