@@ -57,8 +57,11 @@ function getImageUrl(images: any): string {
 
 function getLocalFavorites(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]")
-      .map(String);
+    const saved = JSON.parse(
+      localStorage.getItem(FAVORITES_KEY) || "[]"
+    );
+
+    return Array.isArray(saved) ? saved.map(String) : [];
   } catch {
     return [];
   }
@@ -66,6 +69,12 @@ function getLocalFavorites(): string[] {
 
 function saveLocalFavorites(ids: string[]) {
   localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
+}
+
+function notifyFavoritesUpdated() {
+  window.dispatchEvent(
+    new Event("monkeycar-favorites-updated")
+  );
 }
 
 export default function VehicleCard({ vehicle }: { vehicle: any }) {
@@ -76,7 +85,7 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
   const [authReady, setAuthReady] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
 
-  // CHARGEMENT DES FAVORIS ET SYNCHRONISATION
+  // CHARGEMENT ET SYNCHRONISATION DES FAVORIS
   useEffect(() => {
     let active = true;
 
@@ -101,6 +110,7 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
 
       if (error) {
         console.error("Erreur chargement favoris :", error);
+
         if (active) {
           setFavorites(localFavorites);
           setAuthReady(true);
@@ -112,8 +122,9 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
         String(item.vehicle_id)
       );
 
-      const favoritesToAdd = localFavorites
-        .filter((id) => !cloudFavorites.includes(id));
+      const favoritesToAdd = localFavorites.filter(
+        (id) => !cloudFavorites.includes(id)
+      );
 
       if (favoritesToAdd.length > 0) {
         const { error: insertError } = await supabase
@@ -126,7 +137,10 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
           );
 
         if (insertError) {
-          console.error("Erreur synchronisation favoris :", insertError);
+          console.error(
+            "Erreur synchronisation favoris :",
+            insertError
+          );
         }
       }
 
@@ -138,6 +152,7 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
         setFavorites(mergedFavorites);
         saveLocalFavorites([]);
         setAuthReady(true);
+        notifyFavoritesUpdated();
       }
     };
 
@@ -157,7 +172,9 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
       const currentUserId = session?.user.id || null;
 
       Promise.resolve().then(() => {
-        if (active) loadFavorites(currentUserId);
+        if (active) {
+          loadFavorites(currentUserId);
+        }
       });
     });
 
@@ -170,7 +187,9 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
   // AJOUT AU PANIER
   const addToCart = () => {
     try {
-      const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+      const cart = JSON.parse(
+        localStorage.getItem("cart") || "[]"
+      );
 
       const existing = cart.find(
         (item: any) => String(item.id) === vehicleId
@@ -183,6 +202,10 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
       }
 
       localStorage.setItem("cart", JSON.stringify(cart));
+
+      window.dispatchEvent(
+        new Event("monkeycar-cart-updated")
+      );
 
       alert("Véhicule ajouté au panier !");
     } catch (error) {
@@ -198,7 +221,6 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
     setFavoriteLoading(true);
 
     const isFavorite = favorites.includes(vehicleId);
-
     const previousFavorites = [...favorites];
 
     const updatedFavorites = isFavorite
@@ -228,10 +250,17 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
 
         if (error) throw error;
       }
+
+      // ACTUALISER LE COMPTEUR DU MENU
+      notifyFavoritesUpdated();
+
     } catch (error) {
       console.error("Erreur favoris :", error);
       setFavorites(previousFavorites);
-      alert("Impossible de mettre à jour vos favoris. Réessayez.");
+
+      alert(
+        "Impossible de mettre à jour vos favoris. Réessayez."
+      );
     } finally {
       setFavoriteLoading(false);
     }
@@ -248,7 +277,9 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
   const condition = vehicle.condition || "Occasion";
 
   const availability =
-    vehicle.availability || vehicle["disponibilité"] || "Disponible";
+    vehicle.availability ||
+    vehicle["disponibilité"] ||
+    "Disponible";
 
   const isAvailable = String(availability)
     .toLowerCase()
@@ -328,7 +359,6 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
 
       {/* INFORMATIONS */}
       <div className="p-4">
-
         <Link href={`/vehicules/${vehicle.id}`}>
           <h3 className="font-black text-lg leading-snug hover:text-red-600 transition">
             {brand} {model}
@@ -356,12 +386,16 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
 
           <span
             className={`text-xs font-bold flex items-center gap-1 ${
-              isAvailable ? "text-green-700" : "text-orange-700"
+              isAvailable
+                ? "text-green-700"
+                : "text-orange-700"
             }`}
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                isAvailable ? "bg-green-500" : "bg-orange-500"
+                isAvailable
+                  ? "bg-green-500"
+                  : "bg-orange-500"
               }`}
             />
             {availability}
