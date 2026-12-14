@@ -3,12 +3,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+const FAVORITES_KEY = "monkeycar-favoris";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [favoriteCount, setFavoriteCount] = useState(0);
 
   useEffect(() => {
+    let active = true;
+
     const updateCartCount = () => {
       try {
         const savedCart = localStorage.getItem("cart");
@@ -24,19 +30,71 @@ export default function Header() {
 
         setCartCount(count);
       } catch (error) {
-        console.error("Erreur de lecture du panier :", error);
+        console.error("Erreur panier :", error);
         setCartCount(0);
       }
     };
 
-    updateCartCount();
+    const updateFavoriteCount = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const userId = data.session?.user.id;
 
-    window.addEventListener("storage", updateCartCount);
+        if (userId) {
+          const { count, error } = await supabase
+            .from("favoris")
+            .select("*", { count: "exact", head: true })
+            .eq("user_id", userId);
+
+          if (error) throw error;
+
+          if (active) setFavoriteCount(count || 0);
+        } else {
+          const saved = JSON.parse(
+            localStorage.getItem(FAVORITES_KEY) || "[]"
+          );
+
+          if (active) {
+            setFavoriteCount(
+              Array.isArray(saved) ? new Set(saved.map(String)).size : 0
+            );
+          }
+        }
+      } catch (error) {
+        console.error("Erreur compteur favoris :", error);
+      }
+    };
+
+    updateCartCount();
+    updateFavoriteCount();
+
+    const handleStorage = () => {
+      updateCartCount();
+      updateFavoriteCount();
+    };
+
+    window.addEventListener("storage", handleStorage);
     window.addEventListener("monkeycar-cart-updated", updateCartCount);
+    window.addEventListener(
+      "monkeycar-favorites-updated",
+      updateFavoriteCount
+    );
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      Promise.resolve().then(updateFavoriteCount);
+    });
 
     return () => {
-      window.removeEventListener("storage", updateCartCount);
+      active = false;
+      subscription.unsubscribe();
+      window.removeEventListener("storage", handleStorage);
       window.removeEventListener("monkeycar-cart-updated", updateCartCount);
+      window.removeEventListener(
+        "monkeycar-favorites-updated",
+        updateFavoriteCount
+      );
     };
   }, []);
 
@@ -46,6 +104,18 @@ export default function Header() {
       {cartCount > 0 && (
         <span className="bg-white text-red-600 text-xs font-bold rounded-full min-w-6 h-6 px-1 flex items-center justify-center">
           {cartCount}
+        </span>
+      )}
+    </span>
+  );
+
+  const favoritesButton = (
+    <span className="inline-flex items-center gap-2">
+      <span className="text-red-500 text-lg">♥</span>
+      Favoris
+      {favoriteCount > 0 && (
+        <span className="bg-red-600 text-white text-xs font-bold rounded-full min-w-6 h-6 px-1 flex items-center justify-center">
+          {favoriteCount}
         </span>
       )}
     </span>
@@ -76,10 +146,9 @@ export default function Header() {
 
             <Link
               href="/favoris"
-              className="hover:text-red-500 transition flex items-center gap-1"
+              className="hover:text-red-500 transition"
             >
-              <span className="text-red-500 text-lg">♡</span>
-              Favoris
+              {favoritesButton}
             </Link>
 
             <Link href="/livraison" className="hover:text-red-500 transition">
@@ -133,60 +202,31 @@ export default function Header() {
       {/* MENU MOBILE */}
       {open && (
         <div className="md:hidden bg-black border-t border-gray-800 px-4 py-4 space-y-3">
-          <Link
-            href="/"
-            onClick={() => setOpen(false)}
-            className="block hover:text-red-500"
-          >
+          <Link href="/" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Accueil
           </Link>
 
-          <Link
-            href="/vehicules"
-            onClick={() => setOpen(false)}
-            className="block hover:text-red-500"
-          >
+          <Link href="/vehicules" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Véhicules
           </Link>
 
-          <Link
-            href="/favoris"
-            onClick={() => setOpen(false)}
-            className="block hover:text-red-500"
-          >
-            <span className="text-red-500 mr-2">♡</span>
-            Favoris
+          <Link href="/favoris" onClick={() => setOpen(false)} className="block hover:text-red-500">
+            {favoritesButton}
           </Link>
 
-          <Link
-            href="/livraison"
-            onClick={() => setOpen(false)}
-            className="block hover:text-red-500"
-          >
+          <Link href="/livraison" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Livraison
           </Link>
 
-          <Link
-            href="/compte"
-            onClick={() => setOpen(false)}
-            className="block hover:text-red-500"
-          >
+          <Link href="/compte" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Mon compte
           </Link>
 
-          <Link
-            href="/contact"
-            onClick={() => setOpen(false)}
-            className="block hover:text-red-500"
-          >
+          <Link href="/contact" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Contact
           </Link>
 
-          <Link
-            href="/admin"
-            onClick={() => setOpen(false)}
-            className="block hover:text-red-500"
-          >
+          <Link href="/admin" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Admin
           </Link>
 
