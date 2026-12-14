@@ -64,6 +64,7 @@ export default function Header() {
             </span>
           </Link>
 
+          {/* MENU ORDINATEUR */}
           <nav className="hidden md:flex space-x-8 items-center">
             <Link href="/" className="hover:text-red-500 transition">
               Accueil
@@ -71,6 +72,14 @@ export default function Header() {
 
             <Link href="/vehicules" className="hover:text-red-500 transition">
               Véhicules
+            </Link>
+
+            <Link
+              href="/favoris"
+              className="hover:text-red-500 transition flex items-center gap-1"
+            >
+              <span className="text-red-500 text-lg">♡</span>
+              Favoris
             </Link>
 
             <Link href="/livraison" className="hover:text-red-500 transition">
@@ -97,6 +106,7 @@ export default function Header() {
             </Link>
           </nav>
 
+          {/* BOUTON MENU MOBILE */}
           <button
             type="button"
             className="md:hidden"
@@ -120,6 +130,7 @@ export default function Header() {
         </div>
       </div>
 
+      {/* MENU MOBILE */}
       {open && (
         <div className="md:hidden bg-black border-t border-gray-800 px-4 py-4 space-y-3">
           <Link
@@ -136,6 +147,15 @@ export default function Header() {
             className="block hover:text-red-500"
           >
             Véhicules
+          </Link>
+
+          <Link
+            href="/favoris"
+            onClick={() => setOpen(false)}
+            className="block hover:text-red-500"
+          >
+            <span className="text-red-500 mr-2">♡</span>
+            Favoris
           </Link>
 
           <Link
