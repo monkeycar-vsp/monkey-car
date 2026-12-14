@@ -1,9 +1,12 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 
 const FALLBACK_IMAGE = "/images/car1.jpg";
+const FAVORITES_KEY = "monkeycar-favoris";
 
 function getImageUrl(images: any): string {
   if (!images) return FALLBACK_IMAGE;
@@ -21,10 +24,7 @@ function getImageUrl(images: any): string {
 
     if (!value) return FALLBACK_IMAGE;
 
-    if (
-      value.startsWith("[") ||
-      value.startsWith("{")
-    ) {
+    if (value.startsWith("[") || value.startsWith("{")) {
       try {
         return getImageUrl(JSON.parse(value));
       } catch {
@@ -55,13 +55,125 @@ function getImageUrl(images: any): string {
   return FALLBACK_IMAGE;
 }
 
+function getLocalFavorites(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]")
+      .map(String);
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalFavorites(ids: string[]) {
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids));
+}
+
 export default function VehicleCard({ vehicle }: { vehicle: any }) {
+  const vehicleId = String(vehicle.id);
+
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
+
+  // CHARGEMENT DES FAVORIS ET SYNCHRONISATION
+  useEffect(() => {
+    let active = true;
+
+    const loadFavorites = async (currentUserId: string | null) => {
+      if (!active) return;
+
+      if (!currentUserId) {
+        setUserId(null);
+        setFavorites(getLocalFavorites());
+        setAuthReady(true);
+        return;
+      }
+
+      setUserId(currentUserId);
+
+      const localFavorites = getLocalFavorites();
+
+      const { data, error } = await supabase
+        .from("favoris")
+        .select("vehicle_id")
+        .eq("user_id", currentUserId);
+
+      if (error) {
+        console.error("Erreur chargement favoris :", error);
+        if (active) {
+          setFavorites(localFavorites);
+          setAuthReady(true);
+        }
+        return;
+      }
+
+      const cloudFavorites = (data || []).map((item: any) =>
+        String(item.vehicle_id)
+      );
+
+      const favoritesToAdd = localFavorites
+        .filter((id) => !cloudFavorites.includes(id));
+
+      if (favoritesToAdd.length > 0) {
+        const { error: insertError } = await supabase
+          .from("favoris")
+          .insert(
+            favoritesToAdd.map((id) => ({
+              user_id: currentUserId,
+              vehicle_id: id,
+            }))
+          );
+
+        if (insertError) {
+          console.error("Erreur synchronisation favoris :", insertError);
+        }
+      }
+
+      const mergedFavorites = [
+        ...new Set([...cloudFavorites, ...favoritesToAdd]),
+      ];
+
+      if (active) {
+        setFavorites(mergedFavorites);
+        saveLocalFavorites([]);
+        setAuthReady(true);
+      }
+    };
+
+    const initialize = async () => {
+      const { data } = await supabase.auth.getSession();
+
+      if (active) {
+        await loadFavorites(data.session?.user.id || null);
+      }
+    };
+
+    initialize();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const currentUserId = session?.user.id || null;
+
+      Promise.resolve().then(() => {
+        if (active) loadFavorites(currentUserId);
+      });
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // AJOUT AU PANIER
   const addToCart = () => {
     try {
       const cart = JSON.parse(localStorage.getItem("cart") || "[]");
 
       const existing = cart.find(
-        (item: any) => item.id === vehicle.id
+        (item: any) => String(item.id) === vehicleId
       );
 
       if (existing) {
@@ -79,6 +191,52 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
     }
   };
 
+  // AJOUTER OU RETIRER UN FAVORI
+  const toggleFavorite = async () => {
+    if (favoriteLoading || !authReady) return;
+
+    setFavoriteLoading(true);
+
+    const isFavorite = favorites.includes(vehicleId);
+
+    const previousFavorites = [...favorites];
+
+    const updatedFavorites = isFavorite
+      ? favorites.filter((id) => id !== vehicleId)
+      : [...favorites, vehicleId];
+
+    setFavorites(updatedFavorites);
+
+    try {
+      if (!userId) {
+        saveLocalFavorites(updatedFavorites);
+      } else if (isFavorite) {
+        const { error } = await supabase
+          .from("favoris")
+          .delete()
+          .eq("user_id", userId)
+          .eq("vehicle_id", vehicleId);
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("favoris")
+          .insert({
+            user_id: userId,
+            vehicle_id: vehicleId,
+          });
+
+        if (error) throw error;
+      }
+    } catch (error) {
+      console.error("Erreur favoris :", error);
+      setFavorites(previousFavorites);
+      alert("Impossible de mettre à jour vos favoris. Réessayez.");
+    } finally {
+      setFavoriteLoading(false);
+    }
+  };
+
   const imageUrl = getImageUrl(vehicle.images);
 
   const brand = vehicle.brand || vehicle.marque || "Marque";
@@ -87,14 +245,16 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
   const mileage = vehicle.mileage ?? vehicle["kilométrage"];
   const price = vehicle.price ?? vehicle.prix;
 
-  const condition =
-    vehicle.condition || "Occasion";
+  const condition = vehicle.condition || "Occasion";
 
   const availability =
     vehicle.availability || vehicle["disponibilité"] || "Disponible";
 
-  const isAvailable =
-    String(availability).toLowerCase().includes("disponible");
+  const isAvailable = String(availability)
+    .toLowerCase()
+    .includes("disponible");
+
+  const isFavorite = favorites.includes(vehicleId);
 
   const formattedMileage =
     mileage !== undefined && mileage !== null && mileage !== ""
@@ -110,24 +270,61 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
     <article className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-red-200 transition duration-300">
 
       {/* PHOTO */}
-      <Link
-        href={`/vehicules/${vehicle.id}`}
-        className="block relative h-52 sm:h-48 overflow-hidden bg-gray-100"
-      >
-        <img
-          src={imageUrl}
-          alt={`${brand} ${model}`}
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = FALLBACK_IMAGE;
-          }}
-          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-        />
+      <div className="relative h-52 sm:h-48 overflow-hidden bg-gray-100">
+        <Link
+          href={`/vehicules/${vehicle.id}`}
+          className="block w-full h-full"
+        >
+          <img
+            src={imageUrl}
+            alt={`${brand} ${model}`}
+            onError={(event) => {
+              event.currentTarget.onerror = null;
+              event.currentTarget.src = FALLBACK_IMAGE;
+            }}
+            className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+          />
+        </Link>
 
         <span className="absolute top-3 left-3 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold">
           {condition}
         </span>
-      </Link>
+
+        {/* BOUTON FAVORI */}
+        <button
+          type="button"
+          onClick={toggleFavorite}
+          disabled={!authReady || favoriteLoading}
+          aria-label={
+            isFavorite
+              ? "Retirer des favoris"
+              : "Ajouter aux favoris"
+          }
+          title={
+            isFavorite
+              ? "Retirer des favoris"
+              : "Ajouter aux favoris"
+          }
+          className="absolute top-3 right-3 w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center hover:scale-110 transition disabled:opacity-60"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className={`w-6 h-6 ${
+              isFavorite
+                ? "fill-red-600 text-red-600"
+                : "fill-none text-gray-700"
+            }`}
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"
+            />
+          </svg>
+        </button>
+      </div>
 
       {/* INFORMATIONS */}
       <div className="p-4">
@@ -157,12 +354,16 @@ export default function VehicleCard({ vehicle }: { vehicle: any }) {
               : `${formattedPrice} €`}
           </p>
 
-          <span className={`text-xs font-bold flex items-center gap-1 ${
-            isAvailable ? "text-green-700" : "text-orange-700"
-          }`}>
-            <span className={`w-2 h-2 rounded-full ${
-              isAvailable ? "bg-green-500" : "bg-orange-500"
-            }`} />
+          <span
+            className={`text-xs font-bold flex items-center gap-1 ${
+              isAvailable ? "text-green-700" : "text-orange-700"
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isAvailable ? "bg-green-500" : "bg-orange-500"
+              }`}
+            />
             {availability}
           </span>
         </div>
