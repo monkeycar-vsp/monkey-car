@@ -155,6 +155,10 @@ export default function Header() {
               Livraison
             </Link>
 
+            <Link href="/avis" className="hover:text-red-500 transition">
+              Avis clients
+            </Link>
+
             <Link href="/compte" className="hover:text-red-500 transition">
               Mon compte
             </Link>
@@ -216,6 +220,10 @@ export default function Header() {
 
           <Link href="/livraison" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Livraison
+          </Link>
+
+          <Link href="/avis" onClick={() => setOpen(false)} className="block hover:text-red-500">
+            Avis clients
           </Link>
 
           <Link href="/compte" onClick={() => setOpen(false)} className="block hover:text-red-500">
