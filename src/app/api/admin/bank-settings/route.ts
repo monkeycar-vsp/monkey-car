@@ -24,7 +24,6 @@ function getSupabaseAdmin() {
   });
 }
 
-// COMPARAISON DU MOT DE PASSE
 function verifyPassword(
   submittedPassword: string,
   adminPassword: string
@@ -39,7 +38,6 @@ function verifyPassword(
   return timingSafeEqual(submitted, expected);
 }
 
-// VÉRIFICATION DES CHAMPS TEXTE
 function readText(
   value: unknown,
   fieldName: string,
@@ -126,7 +124,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // SEULE L'ACTION SAVE EST AUTORISÉE
+    // SEULE ACTION RESTANTE : ENREGISTRER LES COORDONNÉES BANCAIRES
     if (action !== "save") {
       return NextResponse.json(
         { error: "Action non autorisée." },
@@ -134,7 +132,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // RÉCUPÉRATION ET VALIDATION DES COORDONNÉES
+    const supabase = getSupabaseAdmin();
+
     const titulaire = readText(
       body.titulaire,
       "titulaire",
@@ -175,7 +174,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // VALIDATION SIMPLE DE L'IBAN
     const normalizedIban = iban.replace(/\s/g, "");
 
     if (
@@ -191,7 +189,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // VALIDATION DU BIC SI FOURNI
     if (
       bic &&
       !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/i.test(bic)
@@ -202,9 +199,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = getSupabaseAdmin();
-
-    // RECHERCHE DES COORDONNÉES EXISTANTES
     const { data: existing, error: readError } =
       await supabase
         .from("parametres_bancaires")
@@ -219,7 +213,9 @@ export async function POST(request: Request) {
         readError.message
       );
 
-      throw new Error("Impossible de lire les coordonnées bancaires.");
+      throw new Error(
+        "Impossible de lire les coordonnées bancaires."
+      );
     }
 
     const bankData = {
@@ -231,7 +227,6 @@ export async function POST(request: Request) {
       updated_at: new Date().toISOString(),
     };
 
-    // MISE À JOUR OU CRÉATION
     let result;
 
     if (existing) {
@@ -273,10 +268,7 @@ export async function POST(request: Request) {
       }
     );
   } catch (error) {
-    console.error(
-      "Erreur API coordonnées bancaires :",
-      error
-    );
+    console.error("Erreur API administration :", error);
 
     return NextResponse.json(
       {
@@ -285,7 +277,7 @@ export async function POST(request: Request) {
           error.message !== "Échec de l'enregistrement." &&
           error.message !== "Impossible de lire les coordonnées bancaires."
             ? error.message
-            : "Impossible d'enregistrer les coordonnées bancaires. Vérifie la configuration.",
+            : "Une erreur est survenue. Vérifie la configuration.",
       },
       { status: 500 }
     );

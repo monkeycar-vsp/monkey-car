@@ -892,109 +892,170 @@ export default function AdminPage() {
 
       {/* FORMULAIRE VÉHICULE */}
 
-      <div className="mb-12 bg-white p-6 rounded border shadow-sm">
-        <h2 className="text-2xl font-semibold mb-4">
-          {editingId ? "Modifier le véhicule" : "Ajouter un véhicule"}
+      <div className="mb-8 bg-white p-6 rounded border shadow-sm">
+        <h2 className="text-xl font-semibold mb-5">
+          {editingId ? "Modifier un véhicule" : "Ajouter un véhicule"}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input
-            className={inputClass}
-            placeholder="Marque (ex : Aixam)"
-            value={marque}
-            onChange={(e) => setMarque(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Marque *
+            </label>
+            <input
+              className={inputClass}
+              placeholder="Ex : Aixam"
+              value={marque}
+              onChange={(e) => setMarque(e.target.value)}
+            />
+          </div>
 
-          <input
-            className={inputClass}
-            placeholder="Modèle (ex : GTI)"
-            value={modele}
-            onChange={(e) => setModele(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Modèle *
+            </label>
+            <input
+              className={inputClass}
+              placeholder="Ex : City"
+              value={modele}
+              onChange={(e) => setModele(e.target.value)}
+            />
+          </div>
 
-          <input
-            className={inputClass}
-            type="number"
-            placeholder="Année"
-            value={annee}
-            onChange={(e) => setAnnee(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Année
+            </label>
+            <input
+              type="number"
+              className={inputClass}
+              placeholder="2024"
+              value={annee}
+              onChange={(e) => setAnnee(e.target.value)}
+            />
+          </div>
 
-          <input
-            className={inputClass}
-            type="number"
-            placeholder="Kilométrage"
-            value={kilometrage}
-            onChange={(e) => setKilometrage(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Kilométrage
+            </label>
+            <input
+              type="number"
+              className={inputClass}
+              placeholder="Ex : 15000"
+              value={kilometrage}
+              onChange={(e) => setKilometrage(e.target.value)}
+            />
+          </div>
 
-          <input
-            className={inputClass}
-            placeholder="Carburant"
-            value={carburant}
-            onChange={(e) => setCarburant(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Carburant
+            </label>
+            <input
+              className={inputClass}
+              placeholder="Diesel, électrique..."
+              value={carburant}
+              onChange={(e) => setCarburant(e.target.value)}
+            />
+          </div>
 
-          <input
-            className={inputClass}
-            placeholder="Transmission"
-            value={transmission}
-            onChange={(e) => setTransmission(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Transmission
+            </label>
+            <input
+              className={inputClass}
+              placeholder="Automatique"
+              value={transmission}
+              onChange={(e) => setTransmission(e.target.value)}
+            />
+          </div>
 
-          <input
-            className={inputClass}
-            type="number"
-            placeholder="Prix (€)"
-            value={prix}
-            onChange={(e) => setPrix(e.target.value)}
-          />
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Prix (€) *
+            </label>
+            <input
+              type="number"
+              className={inputClass}
+              placeholder="Ex : 8500"
+              value={prix}
+              onChange={(e) => setPrix(e.target.value)}
+            />
+          </div>
 
-          <select
-            className={inputClass}
-            value={condition}
-            onChange={(e) => setCondition(e.target.value)}
-          >
-            <option>Neuf</option>
-            <option>Occasion</option>
-          </select>
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              État
+            </label>
+            <select
+              className={inputClass}
+              value={condition}
+              onChange={(e) => setCondition(e.target.value)}
+            >
+              <option value="Neuf">Neuf</option>
+              <option value="Occasion">Occasion</option>
+            </select>
+          </div>
 
-          <select
-            className={inputClass}
-            value={disponibilite}
-            onChange={(e) => setDisponibilite(e.target.value)}
-          >
-            <option>Disponible</option>
-            <option>Réservé</option>
-            <option>Vendu</option>
-          </select>
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Disponibilité
+            </label>
+            <select
+              className={inputClass}
+              value={disponibilite}
+              onChange={(e) => setDisponibilite(e.target.value)}
+            >
+              <option value="Disponible">Disponible</option>
+              <option value="Réservé">Réservé</option>
+              <option value="Vendu">Vendu</option>
+            </select>
+          </div>
 
-          <select
-            className={inputClass}
-            value={categorie}
-            onChange={(e) => setCategorie(e.target.value)}
-          >
-            <option>Citadine</option>
-            <option>Utilitaire</option>
-            <option>Électrique</option>
-            <option>Autre</option>
-          </select>
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Catégorie
+            </label>
+            <select
+              className={inputClass}
+              value={categorie}
+              onChange={(e) => setCategorie(e.target.value)}
+            >
+              <option value="Citadine">Citadine</option>
+              <option value="Coupé">Coupé</option>
+              <option value="SUV">SUV</option>
+              <option value="Utilitaire">Utilitaire</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
 
-          <textarea
-            className={inputClass}
-            placeholder="Description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-          />
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium mb-1">
+              Description
+            </label>
+            <textarea
+              className={inputClass}
+              rows={4}
+              placeholder="Description du véhicule..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
 
-          <textarea
-            className={`${inputClass} md:col-span-2`}
-            placeholder="URL des photos (sépare les liens par des virgules)"
-            value={images}
-            onChange={(e) => setImages(e.target.value)}
-            rows={3}
-          />
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium mb-1">
+              Images (URLs séparées par des virgules)
+            </label>
+            <textarea
+              className={inputClass}
+              rows={3}
+              placeholder="https://... , https://..."
+              value={images}
+              onChange={(e) => setImages(e.target.value)}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-3 mt-5">
@@ -1021,87 +1082,90 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* CATALOGUE SUPABASE */}
+      {/* LISTE DES VÉHICULES */}
 
       <div className="mb-12">
         <h2 className="text-2xl font-semibold mb-4">
-          Véhicules enregistrés dans Supabase ({vehicles.length})
+          Véhicules ({vehicles.length})
         </h2>
 
         {vehicles.length === 0 ? (
           <div className="bg-white p-5 rounded border">
-            Aucun véhicule trouvé dans Supabase.
+            Aucun véhicule trouvé.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {vehicles.map((vehicle) => (
-              <div
-                key={vehicle.id}
-                className="bg-white p-4 rounded border shadow-sm"
-              >
-                <p className="text-xs text-gray-500 mb-1">
-                  ID Supabase : {vehicle.id}
-                </p>
+            {vehicles.map((vehicle) => {
+              const vehicleImages = parseImages(vehicle.images);
 
-                <p className="text-xs text-gray-500 mb-1">
-                  Identifiant catalogue :{" "}
-                  {vehicle.identifiant ?? "Non associé"}
-                </p>
+              return (
+                <div
+                  key={vehicle.id}
+                  className="bg-white p-5 rounded border shadow-sm"
+                >
+                  {vehicleImages.length > 0 && (
+                    <img
+                      src={vehicleImages[0]}
+                      alt={`${vehicle.marque} ${vehicle.modèle}`}
+                      className="w-full h-48 object-cover rounded mb-4"
+                    />
+                  )}
 
-                <h3 className="font-bold text-lg">
-                  {vehicle.marque} {vehicle.modèle}
-                </h3>
+                  <h3 className="font-bold text-lg">
+                    {vehicle.marque} {vehicle.modèle}
+                  </h3>
 
-                <p className="text-red-600 font-bold text-xl mt-2">
-                  {vehicle.prix} €
-                </p>
+                  <p className="text-red-600 font-bold text-xl mt-2">
+                    {formatPrice(vehicle.prix)}
+                  </p>
 
-                <p className="text-sm text-gray-600 mt-2">
-                  Année : {vehicle.année || "Non renseignée"}
-                </p>
+                  <p className="text-sm text-gray-600 mt-2">
+                    Année : {vehicle.année || "Non renseignée"}
+                  </p>
 
-                <p className="text-sm text-gray-600">
-                  Kilométrage : {vehicle.kilométrage ?? "Non renseigné"} km
-                </p>
+                  <p className="text-sm text-gray-600">
+                    Kilométrage : {vehicle.kilométrage || "Non renseigné"} km
+                  </p>
 
-                <p className="text-sm text-gray-600">
-                  Carburant : {vehicle.carburant || "Non renseigné"}
-                </p>
+                  <p className="text-sm text-gray-600">
+                    Carburant : {vehicle.carburant || "Non renseigné"}
+                  </p>
 
-                <p className="text-sm text-gray-600">
-                  Transmission : {vehicle.transmission || "Non renseignée"}
-                </p>
+                  <p className="text-sm text-gray-600">
+                    Transmission : {vehicle.transmission || "Non renseignée"}
+                  </p>
 
-                <p className="text-sm text-gray-600">
-                  Catégorie : {vehicle.categorie || "Non renseignée"}
-                </p>
+                  <p className="text-sm text-gray-600">
+                    Catégorie : {vehicle.categorie || "Non renseignée"}
+                  </p>
 
-                <p className="text-sm mt-2">
-                  Disponibilité : {vehicle.disponibilité || "Non renseignée"}
-                </p>
+                  <p className="text-sm mt-2">
+                    Disponibilité : {vehicle.disponibilité || "Non renseignée"}
+                  </p>
 
-                <p className="text-xs text-gray-500 mt-2">
-                  Photos : {parseImages(vehicle.images).length}
-                </p>
+                  <p className="text-xs text-gray-500 mt-2">
+                    Photos : {vehicleImages.length}
+                  </p>
 
-                <div className="flex flex-wrap gap-2 mt-4">
-                  <button
-                    onClick={() => editVehicle(vehicle)}
-                    className="bg-blue-600 text-white px-4 py-2 rounded text-sm"
-                  >
-                    Modifier
-                  </button>
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    <button
+                      onClick={() => editVehicle(vehicle)}
+                      className="bg-blue-600 text-white px-4 py-2 rounded text-sm"
+                    >
+                      Modifier
+                    </button>
 
-                  <button
-                    onClick={() => deleteVehicle(vehicle.id)}
-                    disabled={loading}
-                    className="bg-red-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
-                  >
-                    Supprimer
-                  </button>
+                    <button
+                      onClick={() => deleteVehicle(vehicle.id)}
+                      disabled={loading}
+                      className="bg-red-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -1134,246 +1198,150 @@ export default function AdminPage() {
                   key={order.id}
                   className="bg-white p-5 rounded border shadow-sm"
                 >
-                  <div className="flex flex-col md:flex-row justify-between gap-3">
+                  <div className="flex flex-wrap justify-between gap-3">
                     <div>
-                      <p className="font-bold text-lg">
-                        {order.nom || "Client"}
-                      </p>
-
+                      <h3 className="font-bold text-lg">
+                        Commande {order.suivi || order.id}
+                      </h3>
                       <p className="text-sm text-gray-600">
-                        {order.mail || order.email || "E-mail non renseigné"}
+                        {order.nom || order.prenom || "Client"}
                       </p>
-
                       <p className="text-sm text-gray-600">
-                        Téléphone : {order.telephone || "Non renseigné"}
+                        {order.email || ""}
                       </p>
-
                       <p className="text-sm text-gray-600">
-                        Adresse :{" "}
-                        {order.adresse_livraison ||
-                          order.adresse ||
-                          "Non renseignée"}
-                      </p>
-
-                      <p className="text-sm mt-2">
-                        Numéro de suivi :{" "}
-                        <span className="font-mono font-bold">
-                          {order.suivi || "Non renseigné"}
-                        </span>
-                      </p>
-
-                      <p className="text-sm text-gray-500 mt-1">
-                        {order.created_at
-                          ? new Date(order.created_at).toLocaleString("fr-FR")
-                          : ""}
+                        {order.telephone || ""}
                       </p>
                     </div>
 
-                    <div className="md:text-right">
-                      <p className="text-xl font-bold">
+                    <div className="text-right">
+                      <p className="font-bold text-xl">
                         {formatPrice(order.total)}
                       </p>
-
-                      <p className="text-xs text-gray-500">
-                        Montant total de la commande
+                      <p className="text-sm text-gray-600">
+                        {getStatusLabel(order.statut)}
                       </p>
                     </div>
                   </div>
 
-                  {/* DÉTAILS DU PAIEMENT */}
-
-                  <div className="mt-5 p-4 bg-gray-50 rounded">
-                    <h3 className="font-semibold mb-3">
-                      Détails du paiement
-                    </h3>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <p>
-                        Prix du véhicule :{" "}
-                        <strong>
-                          {formatPrice(order.total_vehicules)}
-                        </strong>
-                      </p>
-
-                      <p>
-                        Frais de livraison :{" "}
-                        <strong>
-                          {formatPrice(order.frais_livraison)}
-                        </strong>
-                      </p>
-
-                      <p>
-                        À payer par virement :{" "}
-                        <strong className="text-blue-700">
-                          {formatPrice(order.montant_a_payer)}
-                        </strong>
-                      </p>
-
-                      <p>
-                        Solde à payer à la livraison :{" "}
-                        <strong className="text-red-700">
-                          {formatPrice(order.montant_a_payer_livraison)}
-                        </strong>
-                      </p>
-                    </div>
-
-                    <p className="text-sm mt-3">
-                      Mode de paiement :{" "}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-sm">
+                    <p>
+                      Montant à payer :{" "}
                       <strong>
-                        {order.mode_paiement === "vehicule_livraison"
-                          ? "Véhicule payé à la livraison"
-                          : order.mode_paiement === "tout_en_ligne"
-                          ? "Paiement intégral par virement"
-                          : "Ancienne commande ou non renseigné"}
+                        {formatPrice(order.montant_a_payer)}
                       </strong>
                     </p>
-
-                    <p className="text-sm mt-2">
-                      Statut du paiement :{" "}
-                      {paymentReceived ? (
-                        <span className="font-bold text-green-700">
-                          Virement confirmé
-                        </span>
-                      ) : order.statut_paiement === "justificatif_envoye" ||
-                        order.justificatif ? (
-                        <span className="font-bold text-orange-600">
-                          Justificatif envoyé — à vérifier
-                        </span>
-                      ) : (
-                        <span className="font-bold text-gray-600">
-                          En attente du paiement
-                        </span>
-                      )}
-                    </p>
-
-                    <p className="text-sm mt-2">
-                      Statut de la commande :{" "}
-                      <strong
-                        className={
-                          orderDelivered
-                            ? "text-green-700"
-                            : orderInDelivery
-                            ? "text-blue-700"
-                            : ""
-                        }
-                      >
-                        {getStatusLabel(order.statut)}
+                    <p>
+                      Livraison :{" "}
+                      <strong>
+                        {formatPrice(order.frais_livraison)}
                       </strong>
                     </p>
+                    <p>
+                      Paiement :{" "}
+                      <strong>
+                        {getStatusLabel(order.statut_paiement)}
+                      </strong>
+                    </p>
+                    <p>
+                      Date :{" "}
+                      <strong>
+                        {order.created_at
+                          ? new Date(order.created_at).toLocaleString("fr-FR")
+                          : "Non renseignée"}
+                      </strong>
+                    </p>
+                  </div>
 
-                    {order.justificatif && (
-                      <div className="mt-4">
-                        <p className="text-sm font-semibold mb-1">
-                          Justificatif de paiement :
-                        </p>
+                  {order.adresse_livraison && (
+                    <p className="text-sm mt-3">
+                      Adresse de livraison : {order.adresse_livraison}
+                    </p>
+                  )}
 
-                        <a
-                          href={getPublicUrl(order.justificatif)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-blue-600 underline text-sm break-all"
-                        >
-                          Voir le justificatif envoyé
-                        </a>
-                      </div>
-                    )}
+                  {order.pays && (
+                    <p className="text-sm">
+                      Pays : {order.pays}
+                    </p>
+                  )}
 
+                  {order.articles && (
+                    <div className="mt-4">
+                      <p className="font-semibold mb-2">
+                        Véhicules commandés
+                      </p>
+                      <pre className="text-xs bg-gray-50 p-3 rounded overflow-x-auto whitespace-pre-wrap">
+                        {typeof order.articles === "string"
+                          ? order.articles
+                          : JSON.stringify(order.articles, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-2 mt-5">
                     {!paymentReceived &&
                       Number(order.montant_a_payer || 0) > 0 && (
                         <button
                           onClick={() => confirmPayment(order)}
-                          disabled={loading || orderInDelivery || orderDelivered}
-                          className="mt-4 mr-2 bg-green-700 text-white px-5 py-3 rounded hover:bg-green-800 disabled:opacity-50"
+                          disabled={loading}
+                          className="bg-green-700 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
                         >
-                          Confirmer le virement reçu
+                          Confirmer le virement
                         </button>
                       )}
 
-                    {paymentReceived && (
-                      <p className="mt-4 text-green-700 font-semibold">
-                        ✓ Virement confirmé manuellement
-                      </p>
-                    )}
-
-                    {!orderInDelivery && !orderDelivered && (
-                      <button
-                        onClick={() =>
-                          updateOrderStatus(order, "en_cours")
-                        }
-                        disabled={
-                          loading ||
-                          (!paymentReceived &&
-                            Number(order.montant_a_payer || 0) > 0)
-                        }
-                        className="mt-4 mr-2 bg-blue-700 text-white px-5 py-3 rounded hover:bg-blue-800 disabled:opacity-50"
-                      >
-                        Mettre en livraison
-                      </button>
-                    )}
-
-                    {orderInDelivery && (
-                      <div className="mt-4">
-                        <p className="text-blue-700 font-semibold mb-3">
-                          ✓ Véhicule en livraison
-                        </p>
-
+                    {!orderInDelivery &&
+                      !orderDelivered &&
+                      (paymentReceived ||
+                        Number(order.montant_a_payer || 0) <= 0) && (
                         <button
                           onClick={() =>
-                            updateOrderStatus(order, "livre")
+                            updateOrderStatus(order, "en_cours")
                           }
                           disabled={loading}
-                          className="bg-green-700 text-white px-5 py-3 rounded hover:bg-green-800 disabled:opacity-50"
+                          className="bg-blue-700 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
                         >
-                          Confirmer que le client est livré
+                          Mettre en livraison
                         </button>
-                      </div>
-                    )}
+                      )}
 
-                    {orderDelivered && (
-                      <p className="mt-4 text-green-700 font-bold">
-                        ✓ Commande livrée au client
-                      </p>
+                    {orderInDelivery && (
+                      <button
+                        onClick={() => updateOrderStatus(order, "livre")}
+                        disabled={loading}
+                        className="bg-green-700 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+                      >
+                        Marquer comme livré
+                      </button>
                     )}
                   </div>
+
+                  {order.statut_paiement === "justificatif_envoye" && (
+                    <div className="mt-4">
+                      <p className="font-semibold mb-2">
+                        Justificatif de paiement
+                      </p>
+
+                      {files
+                        .filter((file) =>
+                          file.name.includes(String(order.suivi))
+                        )
+                        .map((file) => (
+                          <a
+                            key={file.id || file.name}
+                            href={getPublicUrl(file.name)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-blue-700 underline text-sm block"
+                          >
+                            Voir le justificatif
+                          </a>
+                        ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
-          </div>
-        )}
-      </div>
-
-      {/* JUSTIFICATIFS */}
-
-      <div>
-        <h2 className="text-2xl font-semibold mb-4">
-          Justificatifs reçus ({files.length})
-        </h2>
-
-        {files.length === 0 ? (
-          <div className="bg-white p-5 rounded border">
-            Aucun justificatif reçu.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {files.map((file) => (
-              <div
-                key={file.name}
-                className="bg-white p-4 rounded border"
-              >
-                <p className="font-medium text-sm break-all">
-                  {file.name}
-                </p>
-
-                <a
-                  href={getPublicUrl(file.name)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 text-sm underline"
-                >
-                  Voir le fichier
-                </a>
-              </div>
-            ))}
           </div>
         )}
       </div>
