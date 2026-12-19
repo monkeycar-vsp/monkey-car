@@ -144,6 +144,10 @@ export default function Header() {
               Véhicules
             </Link>
 
+            <Link href="/avis" className="hover:text-red-500 transition">
+              Avis
+            </Link>
+
             <Link href="/favoris" className="hover:text-red-500 transition">
               {favoritesButton}
             </Link>
@@ -205,6 +209,10 @@ export default function Header() {
 
           <Link href="/vehicules" onClick={() => setOpen(false)} className="block hover:text-red-500">
             Véhicules
+          </Link>
+
+          <Link href="/avis" onClick={() => setOpen(false)} className="block hover:text-red-500">
+            Avis
           </Link>
 
           <Link href="/favoris" onClick={() => setOpen(false)} className="block hover:text-red-500">

@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { timingSafeEqual } from "crypto";
@@ -124,15 +123,105 @@ export async function POST(request: Request) {
       );
     }
 
-    // SEULE ACTION RESTANTE : ENREGISTRER LES COORDONNÉES BANCAIRES
+    const supabase = getSupabaseAdmin();
+
+    // CONSULTER LES AVIS
+    if (action === "avis_list") {
+      const { data, error } = await supabase
+        .from("avis_clients")
+        .select(
+          "id, nom_affiche, note, commentaire, statut"
+        )
+        .order("id", { ascending: false });
+
+      if (error) {
+        console.error(
+          "Erreur lecture avis :",
+          error.message
+        );
+
+        return NextResponse.json(
+          { error: "Impossible de charger les avis." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          avis: data || [],
+        },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    // PUBLIER OU REFUSER UN AVIS
+    if (action === "avis_update") {
+      const id = readText(body.id, "id", 80);
+      const statut = readText(body.statut, "statut", 20);
+
+      if (
+        !id ||
+        !["publie", "refuse"].includes(statut)
+      ) {
+        return NextResponse.json(
+          { error: "Identifiant ou statut invalide." },
+          { status: 400 }
+        );
+      }
+
+      const { data, error } = await supabase
+        .from("avis_clients")
+        .update({ statut })
+        .eq("id", id)
+        .select(
+          "id, nom_affiche, note, commentaire, statut"
+        )
+        .maybeSingle();
+
+      if (error) {
+        console.error(
+          "Erreur modification avis :",
+          error.message
+        );
+
+        return NextResponse.json(
+          { error: "Impossible de modifier cet avis." },
+          { status: 500 }
+        );
+      }
+
+      if (!data) {
+        return NextResponse.json(
+          { error: "Avis introuvable." },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          avis: data,
+        },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    // ENREGISTRER LES COORDONNÉES BANCAIRES
     if (action !== "save") {
       return NextResponse.json(
         { error: "Action non autorisée." },
         { status: 400 }
       );
     }
-
-    const supabase = getSupabaseAdmin();
 
     const titulaire = readText(
       body.titulaire,
@@ -275,7 +364,8 @@ export async function POST(request: Request) {
         error:
           error instanceof Error &&
           error.message !== "Échec de l'enregistrement." &&
-          error.message !== "Impossible de lire les coordonnées bancaires."
+          error.message !==
+            "Impossible de lire les coordonnées bancaires."
             ? error.message
             : "Une erreur est survenue. Vérifie la configuration.",
       },

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,6 +8,7 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [files, setFiles] = useState<any[]>([]);
   const [vehicles, setVehicles] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
 
   const [password, setPassword] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
@@ -163,6 +163,73 @@ export default function AdminPage() {
     }
   };
 
+  // CHARGER LES AVIS CLIENTS DEPUIS L’API ADMINISTRATEUR
+  const loadReviews = async () => {
+    const response = await fetch("/api/admin/bank-settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ action: "avis_list", password }),
+    });
+
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Impossible de charger les avis.");
+    }
+    setReviews(result.avis || []);
+  };
+
+  // PUBLIER OU REFUSER UN AVIS
+  const updateReviewStatus = async (
+    review: any,
+    statut: "publie" | "refuse"
+  ) => {
+    const actionLabel = statut === "publie" ? "publier" : "refuser";
+    if (
+      !window.confirm(
+        `Confirmer que tu veux ${actionLabel} l’avis de ${review.nom_affiche} ?`
+      )
+    ) return;
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/admin/bank-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "avis_update",
+          password,
+          id: review.id,
+          statut,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Impossible de modifier cet avis."
+        );
+      }
+
+      setMessage(
+        statut === "publie"
+          ? "Avis publié sur le site."
+          : "Avis refusé."
+      );
+
+      await loadReviews();
+    } catch (error: any) {
+      setMessage(
+        error.message || "Erreur lors de la modification de l’avis."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // CHARGER LES DONNÉES
   const loadData = async () => {
     setLoading(true);
@@ -231,6 +298,8 @@ export default function AdminPage() {
         setBic(bankResult.data.bic || "");
         setInstructions(bankResult.data.instructions || "");
       }
+
+      await loadReviews();
     } catch (error: any) {
       setMessage("Erreur de chargement : " + error.message);
     } finally {
@@ -779,6 +848,109 @@ export default function AdminPage() {
         </div>
       )}
 
+      {/* GESTION DES AVIS CLIENTS */}
+      <div className="mb-8 bg-white p-6 rounded border shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-xl font-semibold">
+              Gestion des avis clients ({reviews.length})
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">
+              Les avis en attente ne sont pas visibles publiquement.
+            </p>
+          </div>
+
+          <button
+            onClick={loadReviews}
+            disabled={loading}
+            className="bg-gray-800 text-white px-4 py-2 rounded disabled:opacity-50"
+          >
+            Actualiser les avis
+          </button>
+        </div>
+
+        {reviews.length === 0 ? (
+          <p className="text-sm text-gray-600">
+            Aucun avis à afficher.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {reviews.map((review) => (
+              <div key={review.id} className="border rounded-lg p-4">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">
+                      {review.nom_affiche || "Client"}
+                    </p>
+                    <p className="text-amber-500">
+                      {"★".repeat(
+                        Math.max(
+                          0,
+                          Math.min(5, Number(review.note) || 0)
+                        )
+                      )}
+                      {"☆".repeat(
+                        5 -
+                          Math.max(
+                            0,
+                            Math.min(5, Number(review.note) || 0)
+                          )
+                      )}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                      review.statut === "publie"
+                        ? "bg-green-100 text-green-800"
+                        : review.statut === "refuse"
+                          ? "bg-red-100 text-red-800"
+                          : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    {review.statut === "publie"
+                      ? "Publié"
+                      : review.statut === "refuse"
+                        ? "Refusé"
+                        : "En attente"}
+                  </span>
+                </div>
+
+                <p className="text-sm text-gray-700 mt-3 whitespace-pre-wrap">
+                  {review.commentaire}
+                </p>
+
+                <div className="flex flex-wrap gap-2 mt-4">
+                  {review.statut !== "publie" && (
+                    <button
+                      onClick={() =>
+                        updateReviewStatus(review, "publie")
+                      }
+                      disabled={loading}
+                      className="bg-green-700 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+                    >
+                      Publier
+                    </button>
+                  )}
+
+                  {review.statut !== "refuse" && (
+                    <button
+                      onClick={() =>
+                        updateReviewStatus(review, "refuse")
+                      }
+                      disabled={loading}
+                      className="bg-red-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+                    >
+                      Refuser
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* COORDONNÉES BANCAIRES */}
 
       <div className="mb-8 bg-white p-6 rounded border shadow-sm">
@@ -1067,8 +1239,8 @@ export default function AdminPage() {
             {loading
               ? "Enregistrement..."
               : editingId
-              ? "Enregistrer les modifications"
-              : "Ajouter le véhicule"}
+                ? "Enregistrer les modifications"
+                : "Ajouter le véhicule"}
           </button>
 
           {editingId && (
