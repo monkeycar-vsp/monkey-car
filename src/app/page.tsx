@@ -51,12 +51,22 @@ export default async function HomePage() {
       {/* ACCUEIL PROMOTIONNEL */}
       {campaign ? (
         <section
-          className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] bg-[length:100%_auto] bg-top bg-no-repeat sm:bg-cover sm:bg-center lg:min-h-[760px]"
-          style={{ backgroundImage: `url("${heroImage}")` }}
+          className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] sm:min-h-[680px] lg:min-h-[760px]"
         >
-          {/* VOILE DE LISIBILITÉ */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/90 via-[#030712]/55 to-[#030712]/20" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#030712]/75 via-transparent to-[#030712]/20" />
+          {/* IMAGE DE FOND
+              Téléphone : luminosité renforcée.
+              PC : luminosité originale conservée. */}
+          <div
+            className="absolute inset-0 bg-[length:100%_auto] bg-top bg-no-repeat brightness-125 sm:bg-cover sm:bg-center sm:brightness-100"
+            style={{ backgroundImage: `url("${heroImage}")` }}
+          />
+
+          {/* VOILE DE LISIBILITÉ
+              Téléphone : voile moins sombre.
+              PC : dégradé original conservé. */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/55 via-[#030712]/25 to-[#030712]/10 sm:from-[#030712]/90 sm:via-[#030712]/55 sm:to-[#030712]/20" />
+
+          <div className="absolute inset-0 bg-gradient-to-t from-[#030712]/45 via-transparent to-[#030712]/10 sm:from-[#030712]/75 sm:via-transparent sm:to-[#030712]/20" />
 
           {/* LUEURS */}
           <div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-red-600/20 blur-[110px]" />
