@@ -52,7 +52,9 @@ export default async function HomePage() {
       {campaign ? (
         <section
           className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] bg-[length:100%_auto] bg-top bg-no-repeat sm:bg-cover sm:bg-center lg:min-h-[760px]"
-          style={{ backgroundImage: `url("${heroImage}")` }}
+          style={{
+            backgroundImage: 'url("' + heroImage + '")',
+          }}
         >
           {/* VOILE DE LISIBILITÉ */}
           <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/90 via-[#030712]/55 to-[#030712]/20" />
@@ -63,7 +65,7 @@ export default async function HomePage() {
           <div className="pointer-events-none absolute right-[20%] top-10 h-64 w-64 rounded-full bg-orange-400/10 blur-[100px]" />
 
           {/* CONTENU */}
-          <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 py-10 sm:px-8 sm:py-20 lg:grid-cols-[1fr_340px] lg:gap-10 lg:py-24">
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 py-10 sm:px-8 sm:py-20 lg:grid-cols-1 lg:gap-10 lg:py-24">
             <div className="max-w-3xl">
               {/* BADGE */}
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-yellow-400/70 bg-gradient-to-r from-red-950/90 to-black/75 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-white shadow-[0_0_25px_rgba(239,68,68,0.35)] sm:mb-7 sm:gap-3 sm:px-6 sm:py-3 sm:text-sm sm:tracking-widest">
@@ -133,8 +135,8 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* ROUE */}
-            <div className="mx-auto w-full max-w-[210px] pt-5 sm:max-w-[230px] lg:ml-auto lg:mr-[-30px] lg:mt-[-330px] lg:pt-0">
+            {/* ROUE : POSITION NORMALE SUR MOBILE, COIN DROIT SUR PC */}
+            <div className="mx-auto w-full max-w-[210px] pt-5 sm:max-w-[230px] lg:absolute lg:right-5 lg:top-5 lg:mx-0 lg:w-[310px] lg:max-w-none lg:pt-0 xl:right-0">
               <PrizeWheel />
             </div>
           </div>
@@ -154,7 +156,7 @@ export default async function HomePage() {
             }}
           />
 
-          {/* DÉGRADÉ BLEU NUIT : MOBILE ET PC */}
+          {/* DÉGRADÉ BLEU NUIT */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#07152F]/15 via-[#07152F]/55 to-[#07152F] lg:bg-gradient-to-r lg:from-[#07152F]/95 lg:via-[#07152F]/75 lg:to-[#07152F]/15" />
 
           {/* FONDU PROGRESSIF EN BAS */}
@@ -166,7 +168,7 @@ export default async function HomePage() {
           <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-red-600/10 blur-[130px]" />
 
           {/* CONTENU PRINCIPAL */}
-          <div className="relative z-10 mx-auto grid min-h-[760px] max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:min-h-[780px] lg:grid-cols-[1fr_310px] lg:gap-12 lg:py-20">
+          <div className="relative z-10 mx-auto grid min-h-[760px] max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:min-h-[780px] lg:grid-cols-1 lg:gap-12 lg:py-20">
             {/* TEXTE */}
             <div className="max-w-3xl">
               <p className="mb-5 text-xs font-black uppercase tracking-[0.25em] text-red-400 sm:text-sm sm:tracking-[0.3em]">
@@ -233,8 +235,8 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* ROUE */}
-            <div className="mx-auto w-full max-w-[250px] pt-5 sm:max-w-[290px] lg:ml-auto lg:max-w-[310px] lg:pt-0">
+            {/* ROUE : POSITION NORMALE SUR MOBILE, COIN DROIT SUR PC */}
+            <div className="mx-auto w-full max-w-[250px] pt-5 sm:max-w-[290px] lg:absolute lg:right-5 lg:top-5 lg:mx-0 lg:w-[310px] lg:max-w-none lg:pt-0 xl:right-0">
               <PrizeWheel />
             </div>
           </div>
