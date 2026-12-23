@@ -51,34 +51,26 @@ export default async function HomePage() {
       {/* ACCUEIL PROMOTIONNEL */}
       {campaign ? (
         <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] lg:min-h-[760px]">
-          {/* PHOTO DE FOND SUR TELEPHONE */}
+          {/* IMAGE DE FOND */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[430px] bg-top bg-no-repeat sm:h-[560px] lg:hidden"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-top bg-no-repeat sm:h-[760px] lg:inset-0 lg:h-full lg:bg-cover lg:bg-center"
             style={{
               backgroundImage: `url("${heroImage}")`,
               backgroundSize: "100% auto",
-              filter: "brightness(1.22) contrast(1.06) saturate(1.12)",
             }}
           />
 
-          {/* PHOTO DE FOND SUR PC */}
-          <div
-            className="pointer-events-none absolute inset-0 hidden bg-cover bg-center bg-no-repeat lg:block"
-            style={{
-              backgroundImage: `url("${heroImage}")`,
-              filter: "brightness(1.2) contrast(1.07) saturate(1.1)",
-            }}
-          />
+          {/* DÉGRADÉ HORIZONTAL : GARDE LE TEXTE LISIBLE */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030712]/65 via-[#030712]/25 to-transparent lg:from-[#030712]/75 lg:via-[#030712]/35 lg:to-[#030712]/10" />
 
-          {/* VOILE DE LISIBILITE TELEPHONE */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#030712]/25 via-[#030712]/20 to-[#030712] lg:hidden" />
+          {/* DÉGRADÉ VERTICAL : FOND PHOTO FONDU DANS LE NOIR */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[680px] bg-gradient-to-b from-transparent via-[#050914]/10 via-[35%] to-[#050914] to-[82%] sm:h-[800px] lg:h-full lg:via-[#050914]/15 lg:via-[55%] lg:to-[#050914] lg:to-[100%]" />
 
-          {/* VOILE DE LISIBILITE PC */}
-          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#030712]/85 via-[#030712]/40 to-[#030712]/10 lg:block" />
-          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-[#030712]/65 via-transparent to-[#030712]/15 lg:block" />
+          {/* LÉGÈRE PROFONDEUR SUR LES BORDS */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050914]/30 via-transparent to-black/10" />
 
           {/* LUEURS */}
-          <div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-red-600/15 blur-[110px]" />
+          <div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-red-600/20 blur-[110px]" />
           <div className="pointer-events-none absolute right-[20%] top-10 h-64 w-64 rounded-full bg-orange-400/10 blur-[100px]" />
 
           {/* CONTENU */}
