@@ -50,28 +50,39 @@ export default async function HomePage() {
     <main className="min-h-screen overflow-hidden bg-[#050914] text-white">
       {/* ACCUEIL PROMOTIONNEL */}
       {campaign ? (
-        <section className="relative flex min-h-[780px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] lg:min-h-[820px]">
-          {/* PHOTO DE FOND : PLUS LUMINEUSE ET PLUS VISIBLE */}
+        <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] lg:min-h-[760px]">
+          {/* PHOTO DE FOND SUR TELEPHONE */}
           <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat brightness-125 contrast-110 saturate-125 sm:brightness-125 lg:brightness-125"
-            style={{ backgroundImage: `url("${heroImage}")` }}
+            className="pointer-events-none absolute inset-x-0 top-0 h-[430px] bg-top bg-no-repeat sm:h-[560px] lg:hidden"
+            style={{
+              backgroundImage: `url("${heroImage}")`,
+              backgroundSize: "100% auto",
+              filter: "brightness(1.22) contrast(1.06) saturate(1.12)",
+            }}
           />
 
-          {/* LÉGER RENFORT DE LUMIÈRE SUR LA PHOTO */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-orange-400/10 via-transparent to-red-500/10" />
+          {/* PHOTO DE FOND SUR PC */}
+          <div
+            className="pointer-events-none absolute inset-0 hidden bg-cover bg-center bg-no-repeat lg:block"
+            style={{
+              backgroundImage: `url("${heroImage}")`,
+              filter: "brightness(1.2) contrast(1.07) saturate(1.1)",
+            }}
+          />
 
-          {/* VOILE DE LISIBILITÉ : PLUS SOMBRE À GAUCHE, PLUS LÉGER À DROITE */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/85 via-[#030712]/40 to-[#030712]/5" />
+          {/* VOILE DE LISIBILITE TELEPHONE */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#030712]/25 via-[#030712]/20 to-[#030712] lg:hidden" />
 
-          {/* PROTECTION DU TEXTE EN BAS */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#030712]/75 via-transparent to-[#030712]/10" />
+          {/* VOILE DE LISIBILITE PC */}
+          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#030712]/85 via-[#030712]/40 to-[#030712]/10 lg:block" />
+          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-[#030712]/65 via-transparent to-[#030712]/15 lg:block" />
 
           {/* LUEURS */}
           <div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-red-600/15 blur-[110px]" />
-          <div className="pointer-events-none absolute right-[15%] top-10 h-64 w-64 rounded-full bg-orange-400/15 blur-[100px]" />
+          <div className="pointer-events-none absolute right-[20%] top-10 h-64 w-64 rounded-full bg-orange-400/10 blur-[100px]" />
 
           {/* CONTENU */}
-          <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-20 lg:grid-cols-[1fr_340px] lg:gap-10 lg:py-24">
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 py-10 sm:px-8 sm:py-20 lg:grid-cols-[1fr_340px] lg:gap-10 lg:py-24">
             <div className="max-w-3xl">
               {/* BADGE */}
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-yellow-400/70 bg-gradient-to-r from-red-950/90 to-black/75 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-white shadow-[0_0_25px_rgba(239,68,68,0.35)] sm:mb-7 sm:gap-3 sm:px-6 sm:py-3 sm:text-sm sm:tracking-widest">
