@@ -48,42 +48,42 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#050914] text-white">
-      {/* ACCUEIL ÉVÉNEMENTIEL */}
+      {/* ACCUEIL PROMOTIONNEL */}
       {campaign ? (
         <section
-          className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-cover bg-center lg:min-h-[760px]"
+          className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] bg-[length:100%_auto] bg-top bg-no-repeat sm:bg-cover sm:bg-center lg:min-h-[760px]"
           style={{ backgroundImage: `url("${heroImage}")` }}
         >
-          {/* DÉGRADÉ LOCALISÉ À GAUCHE */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/85 via-[#030712]/35 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#030712]/25 via-transparent to-transparent" />
+          {/* VOILE DE LISIBILITÉ */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/90 via-[#030712]/55 to-[#030712]/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#030712]/75 via-transparent to-[#030712]/20" />
 
-          {/* LUEURS DÉCORATIVES */}
+          {/* LUEURS */}
           <div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-red-600/20 blur-[110px]" />
           <div className="pointer-events-none absolute right-[20%] top-10 h-64 w-64 rounded-full bg-orange-400/10 blur-[100px]" />
 
           {/* CONTENU */}
-          <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1fr_340px] lg:gap-10 lg:py-24">
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 py-10 sm:px-8 sm:py-20 lg:grid-cols-[1fr_340px] lg:gap-10 lg:py-24">
             <div className="max-w-3xl">
               {/* BADGE */}
-              <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-yellow-400/70 bg-gradient-to-r from-red-950/90 to-black/75 px-6 py-3 text-xs font-black uppercase tracking-widest text-white shadow-[0_0_25px_rgba(239,68,68,0.35)] sm:text-sm">
-                <span className="animate-pulse text-2xl">🎁</span>
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-yellow-400/70 bg-gradient-to-r from-red-950/90 to-black/75 px-4 py-2 text-[10px] font-black uppercase tracking-wider text-white shadow-[0_0_25px_rgba(239,68,68,0.35)] sm:mb-7 sm:gap-3 sm:px-6 sm:py-3 sm:text-sm sm:tracking-widest">
+                <span className="animate-pulse text-lg sm:text-2xl">🎁</span>
                 Édition spéciale MONKEY CAR
                 <span className="text-yellow-400">✦</span>
               </div>
 
-              {/* NOM DE LA CAMPAGNE */}
-              <p className="mb-5 text-sm font-black uppercase tracking-[0.3em] text-red-400 drop-shadow-[0_0_12px_rgba(239,68,68,0.7)] sm:text-base">
+              {/* NOM DE CAMPAGNE */}
+              <p className="mb-4 text-xs font-black uppercase tracking-[0.22em] text-red-400 drop-shadow-[0_0_12px_rgba(239,68,68,0.7)] sm:mb-5 sm:text-base sm:tracking-[0.3em]">
                 {campaign.name}
               </p>
 
-              {/* GRAND TITRE */}
-              <h1 className="max-w-3xl text-4xl font-black leading-[1.05] tracking-tight text-white drop-shadow-[0_4px_15px_rgba(0,0,0,0.75)] sm:text-6xl lg:text-7xl">
+              {/* TITRE */}
+              <h1 className="max-w-3xl text-[clamp(2rem,8vw,3rem)] font-black leading-[1.06] tracking-tight text-white drop-shadow-[0_4px_15px_rgba(0,0,0,0.9)] sm:text-6xl lg:text-7xl">
                 {campaign.title}
               </h1>
 
-              {/* SOULIGNEMENT LUMINEUX */}
-              <div className="my-8 flex items-center gap-2">
+              {/* SOULIGNEMENT */}
+              <div className="my-6 flex items-center gap-2 sm:my-8">
                 <div className="h-1.5 w-20 rounded-full bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.9)]" />
                 <div className="h-1.5 w-10 rounded-full bg-orange-400" />
                 <div className="h-1.5 w-4 rounded-full bg-yellow-400" />
@@ -91,23 +91,23 @@ export default async function HomePage() {
 
               {/* SOUS-TITRE */}
               {campaign.subtitle && (
-                <h2 className="mb-5 max-w-2xl text-xl font-black leading-tight text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)] sm:text-3xl">
+                <h2 className="mb-4 max-w-2xl text-lg font-black leading-snug text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.9)] sm:mb-5 sm:text-3xl">
                   {campaign.subtitle}
                 </h2>
               )}
 
               {/* DESCRIPTION */}
               {campaign.description && (
-                <p className="max-w-xl text-sm font-medium leading-8 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-base">
+                <p className="max-w-xl text-sm font-medium leading-7 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] sm:text-base sm:leading-8">
                   {campaign.description}
                 </p>
               )}
 
               {/* BOUTONS */}
-              <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+              <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:gap-4">
                 <Link
                   href={campaignLink}
-                  className="group inline-flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-gradient-to-r from-red-600 via-red-600 to-red-800 px-8 py-4 text-sm font-black shadow-[0_0_30px_rgba(220,38,38,0.5)] transition duration-300 hover:-translate-y-1 hover:scale-[1.03] hover:shadow-[0_0_45px_rgba(220,38,38,0.75)]"
+                  className="group inline-flex min-h-[62px] w-full items-center justify-center gap-3 rounded-xl border border-red-300 bg-gradient-to-r from-red-600 via-red-600 to-red-800 px-5 py-4 text-sm font-black shadow-[0_0_30px_rgba(220,38,38,0.5)] transition duration-300 hover:-translate-y-1 hover:scale-[1.03] hover:shadow-[0_0_45px_rgba(220,38,38,0.75)] sm:min-h-0 sm:w-auto sm:px-8"
                 >
                   <span className="text-xl">🎁</span>
                   {campaign.button_text || "Découvrir les offres"}
@@ -118,7 +118,7 @@ export default async function HomePage() {
 
                 <Link
                   href="/vehicules"
-                  className="inline-flex items-center justify-center gap-3 rounded-xl border border-white/70 bg-black/45 px-8 py-4 text-sm font-black shadow-lg backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-red-400 hover:bg-red-950/70"
+                  className="inline-flex min-h-[62px] w-full items-center justify-center gap-3 rounded-xl border border-white/70 bg-black/65 px-5 py-4 text-sm font-black shadow-lg backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-red-400 hover:bg-red-950/70 sm:min-h-0 sm:w-auto sm:px-8"
                 >
                   <span className="text-xl">🚘</span>
                   Voir nos véhicules
@@ -126,20 +126,20 @@ export default async function HomePage() {
               </div>
 
               {/* AVANTAGES */}
-              <div className="mt-9 flex flex-wrap gap-x-7 gap-y-4 text-xs font-bold text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] sm:text-sm">
+              <div className="mt-7 grid grid-cols-1 gap-3 text-xs font-bold text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)] sm:mt-9 sm:grid-cols-2 sm:gap-x-7 sm:gap-y-4 sm:text-sm lg:flex lg:flex-wrap">
                 <span>✓ Voitures sans permis</span>
                 <span>✓ Catalogue en ligne</span>
                 <span>✓ Livraison France et Europe</span>
               </div>
             </div>
 
-            {/* ROUE : PLUS PETITE, PLUS HAUTE ET PLUS À DROITE */}
-            <div className="mx-auto w-full max-w-[230px] lg:ml-auto lg:mr-[-30px] lg:mt-[-330px]">
+            {/* ROUE */}
+            <div className="mx-auto w-full max-w-[210px] pt-5 sm:max-w-[230px] lg:ml-auto lg:mr-[-30px] lg:mt-[-330px] lg:pt-0">
               <PrizeWheel />
             </div>
           </div>
 
-          {/* LIGNE LUMINEUSE EN BAS */}
+          {/* LIGNE LUMINEUSE */}
           <div className="pointer-events-none absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-red-700 via-orange-400 to-red-700 shadow-[0_0_20px_rgba(239,68,68,0.8)]" />
         </section>
       ) : (
@@ -193,11 +193,11 @@ export default async function HomePage() {
 
       {/* BANDEAU SERVICES */}
       <section className="border-b border-red-500/25 bg-[#090F1D]">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-7 px-5 py-9 sm:px-8 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-4 py-7 sm:gap-7 sm:px-8 sm:py-9 lg:grid-cols-4">
           <div className="flex items-center justify-center gap-3">
             <span className="text-3xl text-red-500">🚚</span>
             <div>
-              <p className="font-bold">Livraison rapide</p>
+              <p className="text-sm font-bold sm:text-base">Livraison rapide</p>
               <p className="text-xs text-white/50">France et Europe</p>
             </div>
           </div>
@@ -205,7 +205,7 @@ export default async function HomePage() {
           <div className="flex items-center justify-center gap-3">
             <span className="text-3xl text-red-500">🛡️</span>
             <div>
-              <p className="font-bold">Nos véhicules</p>
+              <p className="text-sm font-bold sm:text-base">Nos véhicules</p>
               <p className="text-xs text-white/50">Sans permis</p>
             </div>
           </div>
@@ -213,7 +213,7 @@ export default async function HomePage() {
           <div className="flex items-center justify-center gap-3">
             <span className="text-3xl text-red-500">💳</span>
             <div>
-              <p className="font-bold">Paiement</p>
+              <p className="text-sm font-bold sm:text-base">Paiement</p>
               <p className="text-xs text-white/50">Informations sécurisées</p>
             </div>
           </div>
@@ -221,7 +221,7 @@ export default async function HomePage() {
           <div className="flex items-center justify-center gap-3">
             <span className="text-3xl text-red-500">🎧</span>
             <div>
-              <p className="font-bold">Assistance client</p>
+              <p className="text-sm font-bold sm:text-base">Assistance client</p>
               <p className="text-xs text-white/50">À votre écoute</p>
             </div>
           </div>
