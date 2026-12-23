@@ -50,24 +50,13 @@ export default async function HomePage() {
     <main className="min-h-screen overflow-hidden bg-[#050914] text-white">
       {/* ACCUEIL PROMOTIONNEL */}
       {campaign ? (
-        <section className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] lg:min-h-[760px]">
-          {/* IMAGE DE FOND */}
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-top bg-no-repeat sm:h-[760px] lg:inset-0 lg:h-full lg:bg-cover lg:bg-center"
-            style={{
-              backgroundImage: `url("${heroImage}")`,
-              backgroundSize: "100% auto",
-            }}
-          />
-
-          {/* DÉGRADÉ HORIZONTAL : GARDE LE TEXTE LISIBLE */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030712]/65 via-[#030712]/25 to-transparent lg:from-[#030712]/75 lg:via-[#030712]/35 lg:to-[#030712]/10" />
-
-          {/* DÉGRADÉ VERTICAL : FOND PHOTO FONDU DANS LE NOIR */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[680px] bg-gradient-to-b from-transparent via-[#050914]/10 via-[35%] to-[#050914] to-[82%] sm:h-[800px] lg:h-full lg:via-[#050914]/15 lg:via-[55%] lg:to-[#050914] lg:to-[100%]" />
-
-          {/* LÉGÈRE PROFONDEUR SUR LES BORDS */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050914]/30 via-transparent to-black/10" />
+        <section
+          className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-[#050914] bg-[length:100%_auto] bg-top bg-no-repeat sm:bg-cover sm:bg-center lg:min-h-[760px]"
+          style={{ backgroundImage: `url("${heroImage}")` }}
+        >
+          {/* VOILE DE LISIBILITÉ */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/90 via-[#030712]/55 to-[#030712]/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#030712]/75 via-transparent to-[#030712]/20" />
 
           {/* LUEURS */}
           <div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-red-600/20 blur-[110px]" />
@@ -154,51 +143,104 @@ export default async function HomePage() {
           <div className="pointer-events-none absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-red-700 via-orange-400 to-red-700 shadow-[0_0_20px_rgba(239,68,68,0.8)]" />
         </section>
       ) : (
-        /* ACCUEIL CLASSIQUE */
-        <section className="relative overflow-hidden border-b border-red-500/20 bg-gradient-to-br from-[#07152F] via-[#0B1C3A] to-[#030712]">
-          <div className="absolute -right-40 top-0 h-96 w-96 rounded-full bg-blue-500/20 blur-[120px]" />
-          <div className="absolute -left-40 bottom-0 h-96 w-96 rounded-full bg-red-500/15 blur-[120px]" />
+        /* ACCUEIL CLASSIQUE - BLEU NUIT */
+        <section className="relative isolate min-h-[760px] overflow-hidden border-b border-blue-400/20 bg-[#07152F] lg:min-h-[780px]">
+          {/* PHOTO DE FOND */}
+          <div
+            className="absolute inset-x-0 top-0 h-[480px] bg-cover bg-center bg-no-repeat sm:h-[580px] lg:inset-0 lg:h-full"
+            style={{
+              backgroundImage: "url('/images/voiture-bleue.jpg')",
+              backgroundPosition: "center",
+            }}
+          />
 
-          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_340px] lg:py-20">
-            <div>
-              <p className="mb-6 text-sm font-black uppercase tracking-[0.3em] text-red-400">
+          {/* DÉGRADÉ BLEU NUIT : MOBILE ET PC */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#07152F]/15 via-[#07152F]/55 to-[#07152F] lg:bg-gradient-to-r lg:from-[#07152F]/95 lg:via-[#07152F]/75 lg:to-[#07152F]/15" />
+
+          {/* FONDU PROGRESSIF EN BAS */}
+          <div className="absolute inset-x-0 bottom-0 h-[65%] bg-gradient-to-t from-[#07152F] via-[#07152F]/85 to-transparent lg:h-[55%]" />
+
+          {/* LUEURS BLEU NUIT */}
+          <div className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-blue-500/20 blur-[120px]" />
+          <div className="pointer-events-none absolute right-0 top-10 h-80 w-80 rounded-full bg-cyan-500/10 blur-[120px]" />
+          <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-red-600/10 blur-[130px]" />
+
+          {/* CONTENU PRINCIPAL */}
+          <div className="relative z-10 mx-auto grid min-h-[760px] max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:min-h-[780px] lg:grid-cols-[1fr_310px] lg:gap-12 lg:py-20">
+            {/* TEXTE */}
+            <div className="max-w-3xl">
+              <p className="mb-5 text-xs font-black uppercase tracking-[0.25em] text-red-400 sm:text-sm sm:tracking-[0.3em]">
                 Liberté. Style. Simplicité.
               </p>
 
-              <h1 className="text-5xl font-black leading-tight sm:text-7xl">
-                VOTRE LIBERTÉ
-                <span className="block text-red-500">COMMENCE ICI.</span>
+              <h1 className="text-4xl font-black uppercase leading-[1.05] tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)] sm:text-6xl lg:text-7xl">
+                Votre liberté
+                <span className="mt-2 block text-red-500">
+                  commence ici.
+                </span>
               </h1>
 
-              <h2 className="mt-7 text-2xl font-bold sm:text-3xl">
+              <h2 className="mt-7 text-xl font-black text-white sm:text-3xl">
                 Découvrez l'univers MONKEY CAR
               </h2>
 
-              <p className="mt-5 max-w-xl leading-8 text-blue-100/70">
+              <p className="mt-5 max-w-2xl text-sm leading-7 text-blue-100 sm:text-base sm:leading-8">
                 Découvrez notre sélection de voitures sans permis,
                 leurs caractéristiques et les modèles disponibles.
+                Trouvez le véhicule qui correspond à vos envies.
               </p>
 
-              <div className="mt-9 flex flex-wrap gap-4">
+              {/* SOULIGNEMENT */}
+              <div className="my-7 flex items-center gap-2 sm:my-8">
+                <div className="h-2 w-24 rounded-full bg-red-500 shadow-[0_0_18px_rgba(239,68,68,0.8)]" />
+                <div className="h-2 w-14 rounded-full bg-orange-400" />
+                <div className="h-2 w-7 rounded-full bg-yellow-400" />
+              </div>
+
+              {/* BOUTONS */}
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
                 <Link
                   href="/vehicules"
-                  className="rounded-xl bg-red-600 px-8 py-4 font-bold transition hover:bg-red-700"
+                  className="inline-flex min-h-[58px] items-center justify-center gap-3 rounded-xl border border-red-400 bg-gradient-to-r from-red-600 to-red-700 px-7 py-4 text-sm font-black text-white shadow-[0_0_25px_rgba(220,38,38,0.35)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_0_35px_rgba(220,38,38,0.55)] sm:min-h-0 sm:px-9 sm:text-base"
                 >
-                  Voir nos véhicules →
+                  🚘 Voir nos véhicules
+                  <span className="text-xl">→</span>
                 </Link>
+
                 <Link
                   href="/vehicules"
-                  className="rounded-xl border border-white/40 px-8 py-4 font-bold transition hover:bg-white/10"
+                  className="inline-flex min-h-[58px] items-center justify-center gap-3 rounded-xl border border-white/60 bg-[#07152F]/70 px-7 py-4 text-sm font-black text-white shadow-lg backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-red-400 hover:bg-blue-950/80 sm:min-h-0 sm:px-9 sm:text-base"
                 >
+                  <span>▦</span>
                   Voir le catalogue
                 </Link>
               </div>
+
+              {/* AVANTAGES */}
+              <div className="mt-9 flex flex-col gap-4 text-sm font-bold text-white sm:flex-row sm:flex-wrap sm:gap-x-7">
+                <span className="flex items-center gap-2">
+                  <span className="text-red-500">✓</span>
+                  Voitures sans permis
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="text-red-500">✓</span>
+                  Catalogue en ligne
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="text-red-500">✓</span>
+                  Livraison France et Europe
+                </span>
+              </div>
             </div>
 
-            <div className="mx-auto w-full max-w-[340px]">
+            {/* ROUE */}
+            <div className="mx-auto w-full max-w-[250px] pt-5 sm:max-w-[290px] lg:ml-auto lg:max-w-[310px] lg:pt-0">
               <PrizeWheel />
             </div>
           </div>
+
+          {/* FONDU FINAL BLEU NUIT */}
+          <div className="pointer-events-none absolute bottom-0 left-0 h-2 w-full bg-gradient-to-r from-blue-950 via-blue-500/50 to-blue-950" />
         </section>
       )}
 
