@@ -12,6 +12,11 @@ export default function AdminPage() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [promotions, setPromotions] = useState<any[]>([]);
 
+  // ACHATS DE TOURS DE LA ROUE
+  const [wheelPurchases, setWheelPurchases] = useState<any[]>([]);
+  const [wheelPurchaseLoading, setWheelPurchaseLoading] = useState(false);
+  const [wheelAdminNote, setWheelAdminNote] = useState("");
+
   // CAMPAGNES SAISONNIÈRES
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [campaignLoading, setCampaignLoading] = useState(false);
@@ -184,6 +189,65 @@ export default function AdminPage() {
       alert("Impossible de contacter le serveur.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // CHARGER LES DEMANDES D'ACHAT DE TOURS
+  const loadWheelPurchases = async () => {
+    setWheelPurchaseLoading(true);
+    try {
+      const response = await fetch("/api/admin/bank-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ action: "roue_achats_list", password }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.error || `Impossible de charger les achats (HTTP ${response.status}).`);
+      }
+      setWheelPurchases(Array.isArray(result.achats) ? result.achats : []);
+    } catch (error: any) {
+      setMessage(error?.message || "Erreur lors du chargement des achats de tours.");
+    } finally {
+      setWheelPurchaseLoading(false);
+    }
+  };
+
+  // VALIDER OU REFUSER UNE DEMANDE DE TOURS
+  const updateWheelPurchase = async (purchase: any, decision: "validate" | "refuse") => {
+    const isValidation = decision === "validate";
+    const prompt = isValidation
+      ? `Confirmer la réception réelle de ${formatPrice(purchase.montant)} pour l'achat de ${purchase.nombre_tours} tours ?\n\nLes tours seront crédités immédiatement au client.`
+      : `Refuser la demande d'achat de ${purchase.nombre_tours} tours ? Aucun tour ne sera crédité.`;
+    if (!window.confirm(prompt)) return;
+
+    setWheelPurchaseLoading(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/bank-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: isValidation ? "roue_achat_validate" : "roue_achat_refuse",
+          password,
+          id: purchase.id,
+          noteAdmin: wheelAdminNote.trim(),
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(result?.error || "Impossible de traiter cette demande.");
+      }
+      setMessage(isValidation
+        ? `Virement confirmé : ${purchase.nombre_tours} tours crédités au client.`
+        : "Demande refusée. Aucun tour n'a été crédité.");
+      setWheelAdminNote("");
+      await loadWheelPurchases();
+    } catch (error: any) {
+      setMessage(error?.message || "Erreur lors du traitement de l'achat de tours.");
+    } finally {
+      setWheelPurchaseLoading(false);
     }
   };
 
@@ -612,7 +676,7 @@ export default function AdminPage() {
         setInstructions(bankResult.data.instructions || "");
       }
 
-      await Promise.all([loadReviews(), loadPromotions(), loadCampaigns()]);
+      await Promise.all([loadReviews(), loadPromotions(), loadCampaigns(), loadWheelPurchases()]);
     } catch (error: any) {
       setMessage("Erreur de chargement : " + error.message);
     } finally {
@@ -1160,6 +1224,79 @@ export default function AdminPage() {
           {message}
         </div>
       )}
+
+      {/* ACHATS DE TOURS DE LA ROUE */}
+      <div className="mb-8 bg-white p-6 rounded border shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 className="text-xl font-semibold">Achats de tours de la roue ({wheelPurchases.length})</h2>
+            <p className="text-sm text-gray-600 mt-1">Vérifie l'arrivée effective du virement avant de valider. La validation crédite automatiquement les tours.</p>
+          </div>
+          <button
+            type="button"
+            onClick={loadWheelPurchases}
+            disabled={wheelPurchaseLoading}
+            className="bg-gray-800 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+          >
+            {wheelPurchaseLoading ? "Actualisation..." : "Actualiser les achats"}
+          </button>
+        </div>
+
+        <div className="mb-5">
+          <label className="block text-sm font-medium mb-1">Note administrateur (facultative)</label>
+          <input
+            className={inputClass}
+            value={wheelAdminNote}
+            onChange={(e) => setWheelAdminNote(e.target.value)}
+            maxLength={1000}
+            placeholder="Ex. Virement reçu et vérifié"
+          />
+          <p className="text-xs text-gray-500 mt-1">Cette note sera associée à la prochaine demande traitée.</p>
+        </div>
+
+        {wheelPurchases.length === 0 ? (
+          <p className="text-sm text-gray-600">Aucune demande d'achat de tours pour le moment.</p>
+        ) : (
+          <div className="space-y-4">
+            {wheelPurchases.map((purchase) => {
+              const proofUrl = purchase.preuve_path
+                ? supabase.storage.from("justificatifs").getPublicUrl(purchase.preuve_path).data.publicUrl
+                : "";
+              const pending = purchase.statut === "en_attente";
+              return (
+                <div key={purchase.id} className="border rounded-lg p-4">
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">Demande #{purchase.id} — Pack {purchase.pack_code}</p>
+                      <p className="text-sm text-gray-700">{purchase.nombre_tours} tours · <strong>{formatPrice(purchase.montant)}</strong></p>
+                      <p className="text-sm text-gray-600">WhatsApp : {purchase.telephone_whatsapp || "Non renseigné"}</p>
+                      <p className="text-sm text-gray-600">E-mail : {purchase.email || "Non renseigné"}</p>
+                      <p className="text-xs text-gray-500 mt-1">Participant : {purchase.participant_id || "Non renseigné"}</p>
+                      <p className="text-xs text-gray-500">Demande : {purchase.created_at ? new Date(purchase.created_at).toLocaleString("fr-FR") : "Date inconnue"}</p>
+                    </div>
+                    <div className="text-right">
+                      <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full ${purchase.statut === "valide" ? "bg-green-100 text-green-800" : purchase.statut === "refuse" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>
+                        {purchase.statut === "valide" ? "Validé" : purchase.statut === "refuse" ? "Refusé" : "En attente"}
+                      </span>
+                      {purchase.validated_at && <p className="text-xs text-gray-500 mt-2">Traité le {new Date(purchase.validated_at).toLocaleString("fr-FR")}</p>}
+                    </div>
+                  </div>
+                  {proofUrl && (
+                    <p className="mt-3"><a href={proofUrl} target="_blank" rel="noreferrer" className="text-blue-700 underline text-sm">Voir le justificatif de virement</a></p>
+                  )}
+                  {purchase.note_admin && <p className="text-sm text-gray-600 mt-2">Note : {purchase.note_admin}</p>}
+                  {pending && (
+                    <div className="flex flex-wrap gap-2 mt-4">
+                      <button type="button" onClick={() => updateWheelPurchase(purchase, "validate")} disabled={wheelPurchaseLoading} className="bg-green-700 text-white px-4 py-2 rounded text-sm disabled:opacity-50">Valider le virement et créditer</button>
+                      <button type="button" onClick={() => updateWheelPurchase(purchase, "refuse")} disabled={wheelPurchaseLoading} className="bg-red-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50">Refuser la demande</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* GESTION DES AVIS CLIENTS */}
       <div className="mb-8 bg-white p-6 rounded border shadow-sm">

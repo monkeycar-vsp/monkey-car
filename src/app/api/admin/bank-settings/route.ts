@@ -882,6 +882,138 @@ export async function POST(request: Request) {
       );
     }
 
+
+    // ==========================================
+    // ACHATS DE TOURS DE LA ROUE
+    // ==========================================
+
+    // CONSULTER LES DEMANDES D'ACHAT
+    if (action === "roue_achats_list") {
+      const { data, error } = await supabase
+        .from("roue_achats_tours")
+        .select(
+          "id, participant_id, telephone_whatsapp, email, pack_code, nombre_tours, montant, preuve_path, statut, note_admin, created_at, validated_at"
+        )
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Erreur lecture achats de tours :", error);
+
+        return NextResponse.json(
+          { error: "Impossible de charger les demandes d'achat de tours." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          achats: data || [],
+        },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    // VALIDER UN VIREMENT ET CRÉDITER LES TOURS
+    if (action === "roue_achat_validate") {
+      const demandeId = Number(body.id);
+      const noteAdmin = readText(body.noteAdmin, "note administrateur", 1000);
+
+      if (!Number.isSafeInteger(demandeId) || demandeId <= 0) {
+        return NextResponse.json(
+          { error: "Identifiant de demande invalide." },
+          { status: 400 }
+        );
+      }
+
+      const { data, error } = await supabase.rpc(
+        "admin_valider_achat_tours",
+        {
+          p_demande_id: demandeId,
+          p_note_admin: noteAdmin || null,
+        }
+      );
+
+      if (error) {
+        console.error("Erreur validation achat de tours :", error);
+
+        return NextResponse.json(
+          {
+            error:
+              error.message ||
+              "Impossible de valider cet achat de tours.",
+            code: error.code,
+          },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          resultat: data,
+          message: "Virement validé et tours crédités.",
+        },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    // REFUSER UNE DEMANDE SANS CRÉDITER DE TOURS
+    if (action === "roue_achat_refuse") {
+      const demandeId = Number(body.id);
+      const noteAdmin = readText(body.noteAdmin, "note administrateur", 1000);
+
+      if (!Number.isSafeInteger(demandeId) || demandeId <= 0) {
+        return NextResponse.json(
+          { error: "Identifiant de demande invalide." },
+          { status: 400 }
+        );
+      }
+
+      const { data, error } = await supabase.rpc(
+        "admin_refuser_achat_tours",
+        {
+          p_demande_id: demandeId,
+          p_note_admin: noteAdmin || null,
+        }
+      );
+
+      if (error) {
+        console.error("Erreur refus achat de tours :", error);
+
+        return NextResponse.json(
+          {
+            error:
+              error.message ||
+              "Impossible de refuser cette demande d'achat.",
+            code: error.code,
+          },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          resultat: data,
+          message: "Demande refusée. Aucun tour n'a été crédité.",
+        },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
     // ==========================================
     // COORDONNÉES BANCAIRES
     // ==========================================
