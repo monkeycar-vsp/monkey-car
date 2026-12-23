@@ -1,54 +1,383 @@
 
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+import PrizeWheel from "@/components/PrizeWheel";
 
-export default function HomePage() {
-return (
-<div className="bg-slate-900 text-white min-h-screen">
-<section className="relative overflow-hidden">
-<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 grid lg:grid-cols-2 gap-12 items-center">
-<div className="animate-fade-in-up">
-<p className="text-red-400 font-semibold tracking-widest text-sm mb-4">LIBERTÉ. STYLE. SIMPLICITÉ.</p>
-<h1 className="text-5xl lg:text-7xl font-bold leading-tight">
-MONKEY CAR
-</h1>
-<div className="w-24 h-1 bg-red-500 my-6"></div>
-<h2 className="text-2xl font-semibold mb-4">
-Découvrez nos voitures sans permis
-</h2>
-<p className="text-gray-400 mb-8 max-w-md">
-Des véhicules malins, modernes et accessibles,<br />
-pour rouler librement sans compromis.
-</p>
-<Link
-href="/vehicules"
-className="inline-flex items-center bg-red-600 text-white px-8 py-4 rounded-lg font-semibold hover:bg-red-700 transition"
->
-→ DÉCOUVRIR NOS MODÈLES
-</Link>
+export const dynamic = "force-dynamic";
 
-<div className="flex flex-wrap gap-8 mt-12 text-sm text-gray-400">
-<div className="flex items-center gap-2">
-<span className="text-red-400">🛡️</span> SANS PERMIS
-</div>
-<div className="flex items-center gap-2">
-<span className="text-red-400">⛽</span> ÉCONOMIQUE
-</div>
-<div className="flex items-center gap-2">
-<span className="text-red-400">🍃</span> RESPECTUEUX
-</div>
-</div>
-</div>
+type HomepageCampaign = {
+  name: string;
+  title: string;
+  subtitle: string | null;
+  description: string | null;
+  image_url: string | null;
+  button_text: string | null;
+  button_link: string | null;
+};
 
-<div className="relative animate-slide-in-right">
-<img
+export default async function HomePage() {
+  let campaign: HomepageCampaign | null = null;
 
-src="/images/voiture-bleue.jpg"
-alt="Monkey Car"
-className="w-full rounded-2xl shadow-2xl object-cover"
-/>
-</div>
-</div>
-</section>
-</div>
-);
+  try {
+    const { data, error } = await supabase
+      .from("homepage_campaigns")
+      .select(
+        "name, title, subtitle, description, image_url, button_text, button_link"
+      )
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Erreur campagne accueil :", error.message);
+    } else if (data) {
+      campaign = data as HomepageCampaign;
+    }
+  } catch (error) {
+    console.error("Erreur chargement accueil :", error);
+  }
+
+  const campaignLink =
+    campaign?.button_link?.startsWith("/") &&
+    !campaign.button_link.startsWith("//")
+      ? campaign.button_link
+      : "/vehicules";
+
+  const heroImage = campaign?.image_url || "/images/voiture-bleue.jpg";
+
+  return (
+    <main className="min-h-screen overflow-hidden bg-[#050914] text-white">
+      {/* ACCUEIL ÉVÉNEMENTIEL */}
+      {campaign ? (
+        <section
+          className="relative flex min-h-[680px] items-center overflow-hidden border-b border-red-500/40 bg-cover bg-center lg:min-h-[760px]"
+          style={{ backgroundImage: `url("${heroImage}")` }}
+        >
+          {/* DÉGRADÉ LOCALISÉ À GAUCHE */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#030712]/85 via-[#030712]/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#030712]/25 via-transparent to-transparent" />
+
+          {/* LUEURS DÉCORATIVES */}
+          <div className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-red-600/20 blur-[110px]" />
+          <div className="pointer-events-none absolute right-[20%] top-10 h-64 w-64 rounded-full bg-orange-400/10 blur-[100px]" />
+
+          {/* CONTENU */}
+          <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1fr_340px] lg:gap-10 lg:py-24">
+            <div className="max-w-3xl">
+              {/* BADGE */}
+              <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-yellow-400/70 bg-gradient-to-r from-red-950/90 to-black/75 px-6 py-3 text-xs font-black uppercase tracking-widest text-white shadow-[0_0_25px_rgba(239,68,68,0.35)] sm:text-sm">
+                <span className="animate-pulse text-2xl">🎁</span>
+                Édition spéciale MONKEY CAR
+                <span className="text-yellow-400">✦</span>
+              </div>
+
+              {/* NOM DE LA CAMPAGNE */}
+              <p className="mb-5 text-sm font-black uppercase tracking-[0.3em] text-red-400 drop-shadow-[0_0_12px_rgba(239,68,68,0.7)] sm:text-base">
+                {campaign.name}
+              </p>
+
+              {/* GRAND TITRE */}
+              <h1 className="max-w-3xl text-4xl font-black leading-[1.05] tracking-tight text-white drop-shadow-[0_4px_15px_rgba(0,0,0,0.75)] sm:text-6xl lg:text-7xl">
+                {campaign.title}
+              </h1>
+
+              {/* SOULIGNEMENT LUMINEUX */}
+              <div className="my-8 flex items-center gap-2">
+                <div className="h-1.5 w-20 rounded-full bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.9)]" />
+                <div className="h-1.5 w-10 rounded-full bg-orange-400" />
+                <div className="h-1.5 w-4 rounded-full bg-yellow-400" />
+              </div>
+
+              {/* SOUS-TITRE */}
+              {campaign.subtitle && (
+                <h2 className="mb-5 max-w-2xl text-xl font-black leading-tight text-white drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)] sm:text-3xl">
+                  {campaign.subtitle}
+                </h2>
+              )}
+
+              {/* DESCRIPTION */}
+              {campaign.description && (
+                <p className="max-w-xl text-sm font-medium leading-8 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-base">
+                  {campaign.description}
+                </p>
+              )}
+
+              {/* BOUTONS */}
+              <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+                <Link
+                  href={campaignLink}
+                  className="group inline-flex items-center justify-center gap-3 rounded-xl border border-red-300 bg-gradient-to-r from-red-600 via-red-600 to-red-800 px-8 py-4 text-sm font-black shadow-[0_0_30px_rgba(220,38,38,0.5)] transition duration-300 hover:-translate-y-1 hover:scale-[1.03] hover:shadow-[0_0_45px_rgba(220,38,38,0.75)]"
+                >
+                  <span className="text-xl">🎁</span>
+                  {campaign.button_text || "Découvrir les offres"}
+                  <span className="text-xl transition-transform group-hover:translate-x-2">
+                    →
+                  </span>
+                </Link>
+
+                <Link
+                  href="/vehicules"
+                  className="inline-flex items-center justify-center gap-3 rounded-xl border border-white/70 bg-black/45 px-8 py-4 text-sm font-black shadow-lg backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-red-400 hover:bg-red-950/70"
+                >
+                  <span className="text-xl">🚘</span>
+                  Voir nos véhicules
+                </Link>
+              </div>
+
+              {/* AVANTAGES */}
+              <div className="mt-9 flex flex-wrap gap-x-7 gap-y-4 text-xs font-bold text-white drop-shadow-[0_2px_5px_rgba(0,0,0,0.9)] sm:text-sm">
+                <span>✓ Voitures sans permis</span>
+                <span>✓ Catalogue en ligne</span>
+                <span>✓ Livraison France et Europe</span>
+              </div>
+            </div>
+
+            {/* ROUE : PLUS PETITE, PLUS HAUTE ET PLUS À DROITE */}
+            <div className="mx-auto w-full max-w-[230px] lg:ml-auto lg:mr-[-30px] lg:mt-[-330px]">
+              <PrizeWheel />
+            </div>
+          </div>
+
+          {/* LIGNE LUMINEUSE EN BAS */}
+          <div className="pointer-events-none absolute bottom-0 left-0 h-1 w-full bg-gradient-to-r from-red-700 via-orange-400 to-red-700 shadow-[0_0_20px_rgba(239,68,68,0.8)]" />
+        </section>
+      ) : (
+        /* ACCUEIL CLASSIQUE */
+        <section className="relative overflow-hidden border-b border-red-500/20 bg-gradient-to-br from-[#07152F] via-[#0B1C3A] to-[#030712]">
+          <div className="absolute -right-40 top-0 h-96 w-96 rounded-full bg-blue-500/20 blur-[120px]" />
+          <div className="absolute -left-40 bottom-0 h-96 w-96 rounded-full bg-red-500/15 blur-[120px]" />
+
+          <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1fr_340px] lg:py-20">
+            <div>
+              <p className="mb-6 text-sm font-black uppercase tracking-[0.3em] text-red-400">
+                Liberté. Style. Simplicité.
+              </p>
+
+              <h1 className="text-5xl font-black leading-tight sm:text-7xl">
+                VOTRE LIBERTÉ
+                <span className="block text-red-500">COMMENCE ICI.</span>
+              </h1>
+
+              <h2 className="mt-7 text-2xl font-bold sm:text-3xl">
+                Découvrez l'univers MONKEY CAR
+              </h2>
+
+              <p className="mt-5 max-w-xl leading-8 text-blue-100/70">
+                Découvrez notre sélection de voitures sans permis,
+                leurs caractéristiques et les modèles disponibles.
+              </p>
+
+              <div className="mt-9 flex flex-wrap gap-4">
+                <Link
+                  href="/vehicules"
+                  className="rounded-xl bg-red-600 px-8 py-4 font-bold transition hover:bg-red-700"
+                >
+                  Voir nos véhicules →
+                </Link>
+                <Link
+                  href="/vehicules"
+                  className="rounded-xl border border-white/40 px-8 py-4 font-bold transition hover:bg-white/10"
+                >
+                  Voir le catalogue
+                </Link>
+              </div>
+            </div>
+
+            <div className="mx-auto w-full max-w-[340px]">
+              <PrizeWheel />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* BANDEAU SERVICES */}
+      <section className="border-b border-red-500/25 bg-[#090F1D]">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-7 px-5 py-9 sm:px-8 lg:grid-cols-4">
+          <div className="flex items-center justify-center gap-3">
+            <span className="text-3xl text-red-500">🚚</span>
+            <div>
+              <p className="font-bold">Livraison rapide</p>
+              <p className="text-xs text-white/50">France et Europe</p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-3">
+            <span className="text-3xl text-red-500">🛡️</span>
+            <div>
+              <p className="font-bold">Nos véhicules</p>
+              <p className="text-xs text-white/50">Sans permis</p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-3">
+            <span className="text-3xl text-red-500">💳</span>
+            <div>
+              <p className="font-bold">Paiement</p>
+              <p className="text-xs text-white/50">Informations sécurisées</p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-3">
+            <span className="text-3xl text-red-500">🎧</span>
+            <div>
+              <p className="font-bold">Assistance client</p>
+              <p className="text-xs text-white/50">À votre écoute</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ACCÈS AUX OFFRES ET AU CATALOGUE */}
+      <section className="bg-gradient-to-b from-[#080E1B] to-[#030712] px-5 py-20 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-12 text-center">
+            <p className="mb-4 text-sm font-black uppercase tracking-[0.3em] text-red-500">
+              L'univers MONKEY CAR
+            </p>
+
+            <h2 className="text-3xl font-black sm:text-5xl">
+              Découvrez nos véhicules
+              <span className="block text-red-500">et nos offres.</span>
+            </h2>
+
+            <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">
+              Retrouvez notre sélection de voitures sans permis,
+              consultez les caractéristiques et découvrez les
+              offres disponibles sur notre catalogue.
+            </p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            <Link
+              href="/vehicules"
+              className="group rounded-2xl border border-white/10 bg-gradient-to-br from-[#111D32] to-[#080E1B] p-8 transition hover:-translate-y-2 hover:border-red-500/60"
+            >
+              <div className="mb-6 text-5xl">🚘</div>
+              <h3 className="text-xl font-black">Nos véhicules</h3>
+              <p className="mt-3 text-sm leading-7 text-white/55">
+                Parcourez notre catalogue et découvrez les modèles disponibles.
+              </p>
+              <p className="mt-6 font-bold text-red-400">
+                Explorer les véhicules →
+              </p>
+            </Link>
+
+            <Link
+              href="/vehicules"
+              className="group rounded-2xl border border-white/10 bg-gradient-to-br from-[#111D32] to-[#080E1B] p-8 transition hover:-translate-y-2 hover:border-red-500/60"
+            >
+              <div className="mb-6 text-5xl">🎁</div>
+              <h3 className="text-xl font-black">Nos promotions</h3>
+              <p className="mt-3 text-sm leading-7 text-white/55">
+                Consultez les offres et les réductions réellement disponibles.
+              </p>
+              <p className="mt-6 font-bold text-red-400">
+                Découvrir les offres →
+              </p>
+            </Link>
+
+            <Link
+              href="/livraison"
+              className="group rounded-2xl border border-white/10 bg-gradient-to-br from-[#111D32] to-[#080E1B] p-8 transition hover:-translate-y-2 hover:border-red-500/60"
+            >
+              <div className="mb-6 text-5xl">🚚</div>
+              <h3 className="text-xl font-black">Livraison</h3>
+              <p className="mt-3 text-sm leading-7 text-white/55">
+                Retrouvez les informations concernant la livraison de votre véhicule.
+              </p>
+              <p className="mt-6 font-bold text-red-400">
+                En savoir plus →
+              </p>
+            </Link>
+          </div>
+
+          <div className="mt-12 text-center">
+            <Link
+              href="/vehicules"
+              className="inline-flex items-center justify-center gap-4 rounded-xl border border-red-500 bg-gradient-to-r from-red-600 to-red-800 px-10 py-5 font-black shadow-lg shadow-red-950/40 transition hover:-translate-y-1 hover:shadow-red-600/30"
+            >
+              🚘 VOIR TOUT LE CATALOGUE
+              <span className="text-xl">→</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ENGAGEMENTS */}
+      <section className="border-t border-white/10 bg-[#070C17] px-5 py-16 sm:px-8">
+        <div className="mx-auto max-w-7xl text-center">
+          <p className="text-xs font-black uppercase tracking-[0.3em] text-red-400">
+            L'esprit MONKEY CAR
+          </p>
+
+          <h2 className="mt-4 text-3xl font-black sm:text-4xl">
+            Prenez la route autrement.
+          </h2>
+
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-white/55">
+            Retrouvez les informations de votre commande,
+            préparez votre achat et contactez notre équipe
+            depuis votre espace MONKEY CAR.
+          </p>
+
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <Link
+              href="/panier"
+              className="rounded-xl border border-white/20 px-7 py-3 font-bold transition hover:border-red-500 hover:bg-red-950/30"
+            >
+              Mon panier
+            </Link>
+
+            <Link
+              href="/suivi"
+              className="rounded-xl border border-white/20 px-7 py-3 font-bold transition hover:border-red-500 hover:bg-red-950/30"
+            >
+              Suivre ma commande
+            </Link>
+
+            <Link
+              href="/contact"
+              className="rounded-xl border border-white/20 px-7 py-3 font-bold transition hover:border-red-500 hover:bg-red-950/30"
+            >
+              Nous contacter
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* PIED DE PAGE */}
+      <footer className="border-t border-red-500/20 bg-[#030711]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-7 px-5 py-10 text-center sm:flex-row sm:px-8 sm:text-left">
+          <div>
+            <p className="text-2xl font-black tracking-wider">
+              MONKEY <span className="text-red-500">CAR</span>
+            </p>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.25em] text-white/40">
+              Liberté. Style. Simplicité.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-6 text-sm text-white/55">
+            <Link href="/" className="transition hover:text-red-400">
+              Accueil
+            </Link>
+            <Link href="/vehicules" className="transition hover:text-red-400">
+              Véhicules
+            </Link>
+            <Link href="/livraison" className="transition hover:text-red-400">
+              Livraison
+            </Link>
+            <Link href="/contact" className="transition hover:text-red-400">
+              Contact
+            </Link>
+          </div>
+
+          <p className="text-xs text-white/35">
+            © {new Date().getFullYear()} MONKEY CAR. Tous droits réservés.
+          </p>
+        </div>
+      </footer>
+    </main>
+  );
 }
