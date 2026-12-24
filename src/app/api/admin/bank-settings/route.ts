@@ -884,174 +884,6 @@ export async function POST(request: Request) {
 
 
     // ==========================================
-    // PARAMÈTRES BANCAIRES ET VISIBILITÉ DE LA ROUE
-    // Séparés des coordonnées bancaires des voitures.
-    // ==========================================
-
-    if (action === "roue_settings_get") {
-      const { data, error } = await supabase
-        .from("roue_parametres")
-        .select("id, roue_active, titulaire, banque, iban, bic, instructions")
-        .eq("id", 1)
-        .maybeSingle();
-
-      if (error) {
-        console.error("Erreur lecture paramètres de la roue :", error);
-        return NextResponse.json(
-          { error: "Impossible de charger les paramètres de la roue." },
-          { status: 500 }
-        );
-      }
-
-      return NextResponse.json(
-        {
-          success: true,
-          settings: data || {
-            id: 1,
-            roue_active: true,
-            titulaire: "",
-            banque: "",
-            iban: "",
-            bic: "",
-            instructions: "",
-          },
-        },
-        { headers: { "Cache-Control": "no-store" } }
-      );
-    }
-
-    if (action === "roue_settings_save") {
-      const titulaire = readText(body.titulaire, "titulaire de la roue", 150);
-      const banque = readText(body.banque, "banque de la roue", 150);
-      const iban = readText(body.iban, "IBAN de la roue", 50);
-      const bic = readText(body.bic, "BIC de la roue", 20);
-      const instructions = readText(
-        body.instructions,
-        "instructions de paiement de la roue",
-        2000
-      );
-
-      if (typeof body.roue_active !== "boolean") {
-        return NextResponse.json(
-          { error: "Le statut de la roue est invalide." },
-          { status: 400 }
-        );
-      }
-
-      const normalizedIban = iban.replace(/\s/g, "");
-
-      if (
-        normalizedIban &&
-        (
-          normalizedIban.length < 15 ||
-          normalizedIban.length > 34 ||
-          !/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/i.test(normalizedIban)
-        )
-      ) {
-        return NextResponse.json(
-          { error: "Le format de l'IBAN de la roue est invalide." },
-          { status: 400 }
-        );
-      }
-
-      if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/i.test(bic)) {
-        return NextResponse.json(
-          { error: "Le format du BIC de la roue est invalide." },
-          { status: 400 }
-        );
-      }
-
-      if ((titulaire || banque || iban || bic) && (!titulaire || !banque || !iban)) {
-        return NextResponse.json(
-          {
-            error:
-              "Pour renseigner le compte bancaire de la roue, indique le titulaire, la banque et l'IBAN.",
-          },
-          { status: 400 }
-        );
-      }
-
-      const { data, error } = await supabase
-        .from("roue_parametres")
-        .upsert(
-          {
-            id: 1,
-            roue_active: body.roue_active,
-            titulaire,
-            banque,
-            iban: normalizedIban,
-            bic,
-            instructions,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        )
-        .select("id, roue_active, titulaire, banque, iban, bic, instructions")
-        .single();
-
-      if (error) {
-        console.error("Erreur enregistrement paramètres de la roue :", error);
-        return NextResponse.json(
-          {
-            error: "Impossible d'enregistrer les paramètres de la roue.",
-            code: error.code,
-          },
-          { status: 500 }
-        );
-      }
-
-      return NextResponse.json(
-        {
-          success: true,
-          settings: data,
-          message: "Paramètres de la roue enregistrés avec succès.",
-        },
-        { headers: { "Cache-Control": "no-store" } }
-      );
-    }
-
-    if (action === "roue_settings_toggle") {
-      if (typeof body.roue_active !== "boolean") {
-        return NextResponse.json(
-          { error: "Le statut de la roue est invalide." },
-          { status: 400 }
-        );
-      }
-
-      const { data, error } = await supabase
-        .from("roue_parametres")
-        .upsert(
-          {
-            id: 1,
-            roue_active: body.roue_active,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "id" }
-        )
-        .select("id, roue_active, titulaire, banque, iban, bic, instructions")
-        .single();
-
-      if (error) {
-        console.error("Erreur changement visibilité de la roue :", error);
-        return NextResponse.json(
-          { error: "Impossible de modifier la visibilité de la roue." },
-          { status: 500 }
-        );
-      }
-
-      return NextResponse.json(
-        {
-          success: true,
-          settings: data,
-          message: body.roue_active
-            ? "La roue est maintenant visible sur le site."
-            : "La roue est maintenant masquée sur le site.",
-        },
-        { headers: { "Cache-Control": "no-store" } }
-      );
-    }
-
-    // ==========================================
     // ACHATS DE TOURS DE LA ROUE
     // ==========================================
 
@@ -1073,10 +905,37 @@ export async function POST(request: Request) {
         );
       }
 
+      // Le bucket roue-preuves est privé : créer un lien signé temporaire
+      // avec la clé service_role, sans rendre les justificatifs publics.
+      const achatsAvecLiens = await Promise.all(
+        (data || []).map(async (achat) => {
+          if (!achat.preuve_path) {
+            return { ...achat, preuve_url: null };
+          }
+
+          const { data: signedData, error: signedError } = await supabase.storage
+            .from("roue-preuves")
+            .createSignedUrl(achat.preuve_path, 60 * 60);
+
+          if (signedError) {
+            console.error(
+              `Erreur lien justificatif achat ${achat.id} :`,
+              signedError
+            );
+            return { ...achat, preuve_url: null };
+          }
+
+          return {
+            ...achat,
+            preuve_url: signedData?.signedUrl || null,
+          };
+        })
+      );
+
       return NextResponse.json(
         {
           success: true,
-          achats: data || [],
+          achats: achatsAvecLiens,
         },
         {
           headers: {

@@ -1402,9 +1402,8 @@ export default function AdminPage() {
         ) : (
           <div className="space-y-4">
             {wheelPurchases.map((purchase) => {
-              const proofUrl = purchase.preuve_path
-                ? supabase.storage.from("justificatifs").getPublicUrl(purchase.preuve_path).data.publicUrl
-                : "";
+              // Le lien temporaire est généré côté serveur pour le bucket privé roue-preuves.
+              const proofUrl = purchase.preuve_url || "";
               const pending = purchase.statut === "en_attente";
               return (
                 <div key={purchase.id} className="border rounded-lg p-4">

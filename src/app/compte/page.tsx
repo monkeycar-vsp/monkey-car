@@ -7,6 +7,15 @@ import { supabase } from "@/lib/supabase";
 
 type Mode = "connexion" | "inscription";
 
+type Gain = {
+  id: number | string;
+  resultat: string;
+  participe_le: string;
+  statut_reclamation: "a_reclamer" | "en_traitement" | "remis";
+  reclame_le?: string | null;
+  traite_le?: string | null;
+};
+
 export default function ComptePage() {
   const [mode, setMode] = useState<Mode>("connexion");
   const [user, setUser] = useState<any>(null);
@@ -17,6 +26,11 @@ export default function ComptePage() {
   const [loading, setLoading] = useState(false);
   const [favoriteCount, setFavoriteCount] = useState(0);
   const [dashboardLoading, setDashboardLoading] = useState(false);
+
+  const [gains, setGains] = useState<Gain[]>([]);
+  const [gainsLoading, setGainsLoading] = useState(false);
+  const [claimingId, setClaimingId] = useState<string | number | null>(null);
+  const [gainMessage, setGainMessage] = useState("");
 
   useEffect(() => {
     localStorage.removeItem("monkeycar-user");
@@ -34,7 +48,7 @@ export default function ComptePage() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // CHARGEMENT DU NOMBRE DE FAVORIS
+  // CHARGEMENT DES FAVORIS
   useEffect(() => {
     if (!user) {
       setFavoriteCount(0);
@@ -71,6 +85,112 @@ export default function ComptePage() {
       window.removeEventListener("monkeycar-favorites-updated", update);
     };
   }, [user]);
+
+  // CHARGEMENT DES GAINS
+  useEffect(() => {
+    if (!user) {
+      setGains([]);
+      return;
+    }
+
+    let active = true;
+
+    const loadGains = async () => {
+      setGainsLoading(true);
+      setGainMessage("");
+
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          throw new Error("Votre session a expiré. Reconnectez-vous.");
+        }
+
+        const response = await fetch("/api/roue/gains", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Impossible de charger vos gains.");
+        }
+
+        if (active) {
+          setGains(result.gains || []);
+        }
+      } catch (error: any) {
+        console.error("Chargement des gains :", error);
+
+        if (active) {
+          setGainMessage(error.message || "Erreur de chargement des gains.");
+        }
+      } finally {
+        if (active) setGainsLoading(false);
+      }
+    };
+
+    loadGains();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  // RÉCLAMER UN GAIN
+  async function handleClaim(gainId: string | number) {
+    setClaimingId(gainId);
+    setGainMessage("");
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error("Votre session a expiré. Reconnectez-vous.");
+      }
+
+      const response = await fetch("/api/roue/gains", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ gainId }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Impossible de réclamer ce gain.");
+      }
+
+      setGains((previous) =>
+        previous.map((gain) =>
+          String(gain.id) === String(gainId)
+            ? {
+                ...gain,
+                statut_reclamation: "en_traitement",
+                reclame_le: result.gain?.reclame_le || new Date().toISOString(),
+              }
+            : gain
+        )
+      );
+
+      setGainMessage("Votre demande a bien été envoyée à notre équipe.");
+    } catch (error: any) {
+      setGainMessage(error.message || "Une erreur est survenue.");
+    } finally {
+      setClaimingId(null);
+    }
+  }
 
   // CONNEXION ET INSCRIPTION
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -128,6 +248,7 @@ export default function ComptePage() {
     } else {
       setMessage("Vous êtes déconnecté.");
       setPassword("");
+      setGains([]);
     }
 
     setLoading(false);
@@ -140,15 +261,37 @@ export default function ComptePage() {
       user.user_metadata?.name ||
       "Client";
 
+    const dateFormat = (date: string) =>
+      new Date(date).toLocaleDateString("fr-FR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      });
+
+    const statusLabel = (status: Gain["statut_reclamation"]) => {
+      if (status === "en_traitement") return "En cours de traitement";
+      if (status === "remis") return "Gain remis";
+      return "À réclamer";
+    };
+
+    const statusStyle = (status: Gain["statut_reclamation"]) => {
+      if (status === "en_traitement") {
+        return "bg-orange-100 text-orange-700";
+      }
+
+      if (status === "remis") {
+        return "bg-green-100 text-green-700";
+      }
+
+      return "bg-red-100 text-red-700";
+    };
+
     return (
       <main className="min-h-screen bg-gray-100 text-gray-950">
-
-        {/* EN-TÊTE DU TABLEAU DE BORD */}
+        {/* EN-TÊTE */}
         <section className="bg-gradient-to-r from-black via-gray-900 to-red-950 text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-
               <div>
                 <p className="text-red-500 font-black tracking-[0.25em] text-sm mb-3">
                   MONKEY CAR
@@ -167,25 +310,17 @@ export default function ComptePage() {
                 <p className="text-gray-300 text-xs uppercase tracking-wider">
                   Votre compte
                 </p>
-                <p className="font-bold mt-1">
-                  Client MONKEY CAR
-                </p>
-                <p className="text-sm text-gray-300 mt-1">
-                  {user.email}
-                </p>
+                <p className="font-bold mt-1">Client MONKEY CAR</p>
+                <p className="text-sm text-gray-300 mt-1">{user.email}</p>
               </div>
-
             </div>
           </div>
         </section>
 
         {/* CONTENU */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-
           <div className="mb-8">
-            <h2 className="text-2xl font-black">
-              Mon tableau de bord
-            </h2>
+            <h2 className="text-2xl font-black">Mon tableau de bord</h2>
             <p className="text-gray-500 mt-1">
               Gérez vos véhicules, vos commandes et vos informations.
             </p>
@@ -193,7 +328,6 @@ export default function ComptePage() {
 
           {/* CARTES PRINCIPALES */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-
             <Link
               href="/livraison"
               className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm hover:shadow-lg hover:border-red-300 transition group"
@@ -266,26 +400,123 @@ export default function ComptePage() {
                 <span>♙</span>
               </div>
 
-              <h3 className="font-black text-lg">
-                Mon profil
-              </h3>
+              <h3 className="font-black text-lg">Mon profil</h3>
 
-              <p className="text-gray-500 text-sm mt-2">
-                {clientName}
-              </p>
+              <p className="text-gray-500 text-sm mt-2">{clientName}</p>
 
               <p className="text-gray-500 text-sm break-all mt-1">
                 {user.email}
               </p>
             </div>
-
           </div>
+
+          {/* MES GAINS */}
+          <section className="mt-8 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="bg-gradient-to-r from-black to-red-950 text-white p-6 sm:p-8">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p className="text-red-400 text-xs font-black tracking-[0.25em]">
+                    MONKEY CAR
+                  </p>
+                  <h2 className="text-2xl font-black mt-2">🎁 Mes gains</h2>
+                  <p className="text-gray-300 text-sm mt-2">
+                    Retrouvez les lots remportés avec la roue et réclamez vos
+                    récompenses.
+                  </p>
+                </div>
+
+                <div className="bg-white/10 rounded-xl px-5 py-3">
+                  <p className="text-gray-300 text-xs">Nombre de gains</p>
+                  <p className="text-3xl font-black">{gains.length}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8">
+              {gainsLoading ? (
+                <p className="text-gray-500 text-center py-8">
+                  Chargement de vos gains...
+                </p>
+              ) : gains.length === 0 ? (
+                <div className="text-center py-8">
+                  <div className="text-5xl mb-4">🎡</div>
+                  <h3 className="font-black text-lg">
+                    Aucun gain pour le moment
+                  </h3>
+                  <p className="text-gray-500 text-sm mt-2">
+                    Participez à notre roue pour tenter de remporter des
+                    récompenses !
+                  </p>
+                  <Link
+                    href="/roue"
+                    className="inline-block mt-5 bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-3 rounded-xl transition"
+                  >
+                    Jouer à la roue →
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {gains.map((gain) => (
+                    <div
+                      key={gain.id}
+                      className="border border-gray-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+                    >
+                      <div>
+                        <p className="text-xs text-gray-500 uppercase tracking-wider">
+                          Gain remporté le {dateFormat(gain.participe_le)}
+                        </p>
+
+                        <h3 className="text-xl font-black mt-2">
+                          🎁 {gain.resultat}
+                        </h3>
+
+                        <span
+                          className={`inline-flex mt-3 px-3 py-1 rounded-full text-xs font-bold ${statusStyle(
+                            gain.statut_reclamation
+                          )}`}
+                        >
+                          {statusLabel(gain.statut_reclamation)}
+                        </span>
+                      </div>
+
+                      <div className="md:min-w-52">
+                        {gain.statut_reclamation === "a_reclamer" ? (
+                          <button
+                            type="button"
+                            onClick={() => handleClaim(gain.id)}
+                            disabled={claimingId !== null}
+                            className="w-full bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-3 rounded-xl transition disabled:opacity-50"
+                          >
+                            {claimingId === gain.id
+                              ? "Envoi en cours..."
+                              : "Réclamer mon gain"}
+                          </button>
+                        ) : gain.statut_reclamation === "en_traitement" ? (
+                          <p className="text-sm text-orange-700 bg-orange-50 rounded-xl p-3 text-center font-semibold">
+                            Votre demande est en cours de traitement.
+                          </p>
+                        ) : (
+                          <p className="text-sm text-green-700 bg-green-50 rounded-xl p-3 text-center font-semibold">
+                            Votre gain a été remis.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {gainMessage && (
+                <p className="mt-5 p-4 rounded-xl bg-gray-50 text-sm text-gray-700">
+                  {gainMessage}
+                </p>
+              )}
+            </div>
+          </section>
 
           {/* ACCÈS RAPIDES */}
           <div className="grid lg:grid-cols-3 gap-6 mt-8">
-
             <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8">
-
               <h2 className="text-xl font-black mb-2">
                 Votre espace MONKEY CAR
               </h2>
@@ -295,7 +526,6 @@ export default function ComptePage() {
               </p>
 
               <div className="grid sm:grid-cols-2 gap-4">
-
                 <Link
                   href="/vehicules"
                   className="bg-black text-white text-center rounded-xl py-4 px-5 font-bold hover:bg-red-600 transition"
@@ -309,13 +539,11 @@ export default function ComptePage() {
                 >
                   ♥ Mes favoris
                 </Link>
-
               </div>
             </div>
 
             {/* DÉCONNEXION */}
             <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8">
-
               <h2 className="text-xl font-black mb-2">
                 Sécurité du compte
               </h2>
@@ -334,14 +562,10 @@ export default function ComptePage() {
               </button>
 
               {message && (
-                <p className="mt-4 text-sm text-gray-600">
-                  {message}
-                </p>
+                <p className="mt-4 text-sm text-gray-600">{message}</p>
               )}
             </div>
-
           </div>
-
         </section>
       </main>
     );
@@ -350,11 +574,8 @@ export default function ComptePage() {
   // CONNEXION ET INSCRIPTION
   return (
     <main className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-12">
-
       <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden">
-
         <div className="bg-gradient-to-r from-black to-red-950 text-white px-7 py-9 text-center">
-
           <div className="w-14 h-14 mx-auto bg-red-600 rounded-full flex items-center justify-center font-black text-xl mb-4">
             MC
           </div>
@@ -363,20 +584,15 @@ export default function ComptePage() {
             MONKEY CAR
           </p>
 
-          <h1 className="text-3xl font-black">
-            Espace Client
-          </h1>
+          <h1 className="text-3xl font-black">Espace Client</h1>
 
           <p className="text-gray-300 text-sm mt-3">
             Retrouvez vos informations et vos commandes.
           </p>
-
         </div>
 
         <div className="p-7">
-
           <div className="grid grid-cols-2 gap-2 mb-7">
-
             <button
               type="button"
               onClick={() => {
@@ -406,11 +622,9 @@ export default function ComptePage() {
             >
               Créer un compte
             </button>
-
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-
             {mode === "inscription" && (
               <div>
                 <label className="block text-sm font-bold mb-2">
@@ -470,7 +684,6 @@ export default function ComptePage() {
                 ? "Créer mon compte"
                 : "Me connecter"}
             </button>
-
           </form>
 
           {message && (
@@ -480,7 +693,6 @@ export default function ComptePage() {
           )}
 
           <div className="border-t mt-7 pt-5 text-center">
-
             <p className="text-sm text-gray-500 mb-3">
               Vous préférez acheter sans créer de compte ?
             </p>
@@ -491,7 +703,6 @@ export default function ComptePage() {
             >
               Continuer sans compte
             </Link>
-
           </div>
         </div>
       </div>
