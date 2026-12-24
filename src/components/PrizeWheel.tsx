@@ -15,6 +15,7 @@ type Prize = {
 
 type ApiResponse = {
   success?: boolean;
+  active?: boolean;
   lots?: Prize[];
   lot?: Prize;
   next_spin_at?: string;
@@ -70,6 +71,7 @@ export default function PrizeWheel() {
 
   const [lots, setLots] = useState<Prize[]>([]);
   const [loading, setLoading] = useState(true);
+  const [wheelActive, setWheelActive] = useState<boolean | null>(null);
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [message, setMessage] = useState("");
@@ -91,8 +93,25 @@ export default function PrizeWheel() {
 
         const data = (await response.json()) as ApiResponse;
 
-        if (!response.ok || !data.success || !data.lots) {
+        if (!response.ok || !data.success) {
           throw new Error(data.error || "Impossible de charger les lots.");
+        }
+
+        // Vérification de l'activation depuis l'administration.
+        if (!cancelled) {
+          setWheelActive(data.active !== false);
+        }
+
+        // Si la roue est désactivée, on ne charge pas les lots.
+        if (data.active === false) {
+          if (!cancelled) {
+            setLots([]);
+          }
+          return;
+        }
+
+        if (!data.lots) {
+          throw new Error("Les lots de la roue sont introuvables.");
         }
 
         const activeLots = data.lots
@@ -191,7 +210,14 @@ export default function PrizeWheel() {
   }
 
   async function spinWheel() {
-    if (spinning || loading || lots.length === 0) return;
+    if (
+      spinning ||
+      loading ||
+      !wheelActive ||
+      lots.length === 0
+    ) {
+      return;
+    }
 
     setMessage("");
     setResult(null);
@@ -204,6 +230,13 @@ export default function PrizeWheel() {
       });
 
       const data = (await response.json()) as ApiResponse;
+
+      if (response.status === 403 && data.active === false) {
+        setWheelActive(false);
+        setMessage(data.message || "La roue est actuellement désactivée.");
+        setSpinning(false);
+        return;
+      }
 
       if (response.status === 429) {
         setNextSpin(data.next_spin_at || null);
@@ -268,6 +301,17 @@ export default function PrizeWheel() {
   function choosePack(code: string) {
     if (!PACKS[code]) return;
     router.push(`/roue/achat?pack=${code}`);
+  }
+
+  // Pendant le chargement, ne pas afficher la roue.
+  if (loading || wheelActive === null) {
+    return null;
+  }
+
+  // Si l'administration désactive la roue,
+  // la roue et les packs sont masqués du site public.
+  if (wheelActive === false) {
+    return null;
   }
 
   return (

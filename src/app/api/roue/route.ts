@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
@@ -22,6 +23,23 @@ function getSupabaseAdmin() {
       persistSession: false,
     },
   });
+}
+
+async function isWheelActive(
+  supabase: ReturnType<typeof getSupabaseAdmin>
+) {
+  const { data, error } = await supabase
+    .from("roue_parametres")
+    .select("roue_active")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Erreur vérification activation roue :", error);
+    throw new Error("Impossible de vérifier la disponibilité de la roue.");
+  }
+
+  return data?.roue_active === true;
 }
 
 function signVisitorId(id: string, secret: string) {
@@ -71,6 +89,20 @@ export async function GET() {
   try {
     const supabase = getSupabaseAdmin();
 
+    const active = await isWheelActive(supabase);
+
+    if (!active) {
+      return NextResponse.json(
+        {
+          success: true,
+          active: false,
+          lots: [],
+          message: "La roue est temporairement indisponible.",
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const { data, error } = await supabase
       .from("roue_lots")
       .select("id, nom, type, valeur, probabilite, ordre")
@@ -88,7 +120,11 @@ export async function GET() {
     }
 
     return NextResponse.json(
-      { success: true, lots: data || [] },
+      {
+        success: true,
+        active: true,
+        lots: data || [],
+      },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
@@ -113,6 +149,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const supabase = getSupabaseAdmin();
+
+    const active = await isWheelActive(supabase);
+
+    if (!active) {
+      return NextResponse.json(
+        {
+          success: false,
+          active: false,
+          error: "La roue est temporairement désactivée.",
+        },
+        {
+          status: 403,
+          headers: { "Cache-Control": "no-store" },
+        }
+      );
+    }
+
     const existingCookie = request.cookies.get(COOKIE_NAME)?.value;
 
     let visitorId = existingCookie
@@ -128,8 +182,6 @@ export async function POST(request: NextRequest) {
       cookieValue = visitor.value;
       needsCookie = true;
     }
-
-    const supabase = getSupabaseAdmin();
 
     const { data, error } = await supabase.rpc(
       "jouer_roue_monkey_car",
@@ -176,6 +228,8 @@ export async function POST(request: NextRequest) {
         success: true,
         lot: data.lot,
         next_spin_at: data.next_spin_at,
+        paid_spin: data.paid_spin,
+        paid_spins_remaining: data.paid_spins_remaining,
         message: "Participation enregistrée.",
       },
       { headers: { "Cache-Control": "no-store" } }

@@ -50,6 +50,15 @@ export default function AdminPage() {
   const [instructions, setInstructions] = useState("");
   const [bankLoading, setBankLoading] = useState(false);
 
+  // COORDONNÉES BANCAIRES ET VISIBILITÉ PROPRES À LA ROUE
+  const [wheelBankHolder, setWheelBankHolder] = useState("");
+  const [wheelBankName, setWheelBankName] = useState("");
+  const [wheelBankIban, setWheelBankIban] = useState("");
+  const [wheelBankBic, setWheelBankBic] = useState("");
+  const [wheelBankInstructions, setWheelBankInstructions] = useState("");
+  const [wheelActive, setWheelActive] = useState(true);
+  const [wheelSettingsLoading, setWheelSettingsLoading] = useState(false);
+
   const [marque, setMarque] = useState("");
   const [modele, setModele] = useState("");
   const [annee, setAnnee] = useState("");
@@ -607,6 +616,134 @@ export default function AdminPage() {
     finally { setCampaignLoading(false); }
   };
 
+  // CHARGER LES PARAMÈTRES BANCAIRES PROPRES À LA ROUE
+  const loadWheelSettings = async () => {
+    const response = await fetch("/api/admin/bank-settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({
+        action: "roue_settings_get",
+        password,
+      }),
+    });
+
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok || !result?.success) {
+      throw new Error(
+        result?.error || "Impossible de charger les paramètres de la roue."
+      );
+    }
+
+    const settings = result.settings || {};
+    setWheelBankHolder(settings.titulaire || "");
+    setWheelBankName(settings.banque || "");
+    setWheelBankIban(settings.iban || "");
+    setWheelBankBic(settings.bic || "");
+    setWheelBankInstructions(settings.instructions || "");
+    setWheelActive(settings.roue_active !== false);
+  };
+
+  // ENREGISTRER LES PARAMÈTRES BANCAIRES DE LA ROUE
+  const saveWheelSettings = async () => {
+    if (
+      (wheelBankHolder.trim() || wheelBankName.trim() || wheelBankIban.trim()) &&
+      (!wheelBankHolder.trim() || !wheelBankName.trim() || !wheelBankIban.trim())
+    ) {
+      setMessage(
+        "Pour le compte bancaire de la roue, le titulaire, la banque et l'IBAN sont obligatoires."
+      );
+      return;
+    }
+
+    if (!password) {
+      setMessage("Reconnecte-toi pour enregistrer les paramètres de la roue.");
+      setAuthenticated(false);
+      return;
+    }
+
+    setWheelSettingsLoading(true);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/admin/bank-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "roue_settings_save",
+          password,
+          titulaire: wheelBankHolder,
+          banque: wheelBankName,
+          iban: wheelBankIban,
+          bic: wheelBankBic,
+          instructions: wheelBankInstructions,
+          roue_active: wheelActive,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        if (response.status === 401) setAuthenticated(false);
+        throw new Error(
+          result?.error || "Impossible d'enregistrer les paramètres de la roue."
+        );
+      }
+
+      setWheelActive(result.settings?.roue_active !== false);
+      setMessage("Les paramètres bancaires de la roue ont été enregistrés.");
+    } catch (error: any) {
+      setMessage(error?.message || "Erreur lors de l'enregistrement de la roue.");
+    } finally {
+      setWheelSettingsLoading(false);
+    }
+  };
+
+  // AFFICHER OU MASQUER LA ROUE SUR LE SITE
+  const toggleWheelVisibility = async () => {
+    if (!password) {
+      setMessage("Reconnecte-toi pour modifier la visibilité de la roue.");
+      setAuthenticated(false);
+      return;
+    }
+
+    const nextActive = !wheelActive;
+    setWheelSettingsLoading(true);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/admin/bank-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "roue_settings_toggle",
+          password,
+          roue_active: nextActive,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        if (response.status === 401) setAuthenticated(false);
+        throw new Error(
+          result?.error || "Impossible de modifier la visibilité de la roue."
+        );
+      }
+
+      setWheelActive(result.settings?.roue_active === true);
+      setMessage(
+        result.message ||
+          (nextActive ? "La roue est maintenant visible." : "La roue est masquée.")
+      );
+    } catch (error: any) {
+      setMessage(error?.message || "Erreur lors du changement de visibilité.");
+    } finally {
+      setWheelSettingsLoading(false);
+    }
+  };
+
   // CHARGER LES DONNÉES
   const loadData = async () => {
     setLoading(true);
@@ -676,7 +813,13 @@ export default function AdminPage() {
         setInstructions(bankResult.data.instructions || "");
       }
 
-      await Promise.all([loadReviews(), loadPromotions(), loadCampaigns(), loadWheelPurchases()]);
+      await Promise.all([
+        loadReviews(),
+        loadPromotions(),
+        loadCampaigns(),
+        loadWheelPurchases(),
+        loadWheelSettings(),
+      ]);
     } catch (error: any) {
       setMessage("Erreur de chargement : " + error.message);
     } finally {
@@ -1722,6 +1865,128 @@ export default function AdminPage() {
           {bankLoading
             ? "Enregistrement..."
             : "Enregistrer les coordonnées bancaires"}
+        </button>
+      </div>
+
+      {/* PARAMÈTRES BANCAIRES ET VISIBILITÉ DE LA ROUE */}
+      <div className="mb-8 bg-white p-6 rounded border shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
+          <div>
+            <h2 className="text-xl font-semibold">
+              Paramètres de la roue – Banque et visibilité
+            </h2>
+            <p className="text-sm text-gray-600 mt-1">
+              Ces coordonnées sont réservées aux achats de tours. Elles ne modifient pas le compte bancaire utilisé pour les voitures.
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold ${
+              wheelActive
+                ? "bg-green-100 text-green-800"
+                : "bg-gray-100 text-gray-700"
+            }`}
+          >
+            {wheelActive ? "Roue visible" : "Roue masquée"}
+          </span>
+        </div>
+
+        <div className="mb-5 rounded-lg border p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold">Visibilité de la roue sur le site</p>
+            <p className="text-sm text-gray-600">
+              Masquer la roue ne supprime ni les achats, ni les crédits, ni les données des clients.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleWheelVisibility}
+            disabled={wheelSettingsLoading || loading}
+            className={`px-5 py-2 rounded font-semibold text-white disabled:opacity-50 ${
+              wheelActive
+                ? "bg-gray-700 hover:bg-gray-800"
+                : "bg-green-700 hover:bg-green-800"
+            }`}
+          >
+            {wheelSettingsLoading
+              ? "Modification..."
+              : wheelActive
+                ? "Masquer la roue"
+                : "Afficher la roue"}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Titulaire du compte de la roue
+            </label>
+            <input
+              className={inputClass}
+              placeholder="Nom du titulaire"
+              value={wheelBankHolder}
+              onChange={(e) => setWheelBankHolder(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Banque de la roue
+            </label>
+            <input
+              className={inputClass}
+              placeholder="Nom de la banque"
+              value={wheelBankName}
+              onChange={(e) => setWheelBankName(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              IBAN de la roue
+            </label>
+            <input
+              className={inputClass}
+              placeholder="IBAN du compte réservé à la roue"
+              value={wheelBankIban}
+              onChange={(e) => setWheelBankIban(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              BIC / SWIFT de la roue
+            </label>
+            <input
+              className={inputClass}
+              placeholder="Code BIC ou SWIFT"
+              value={wheelBankBic}
+              onChange={(e) => setWheelBankBic(e.target.value)}
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-sm font-medium mb-1">
+              Instructions de virement pour les achats de tours
+            </label>
+            <textarea
+              className={inputClass}
+              rows={4}
+              placeholder="Instructions affichées aux clients lors de l'achat de tours..."
+              value={wheelBankInstructions}
+              onChange={(e) => setWheelBankInstructions(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={saveWheelSettings}
+          disabled={wheelSettingsLoading || loading}
+          className="mt-5 bg-red-600 text-white px-6 py-3 rounded hover:bg-red-700 disabled:opacity-50"
+        >
+          {wheelSettingsLoading
+            ? "Enregistrement..."
+            : "Enregistrer les paramètres de la roue"}
         </button>
       </div>
 

@@ -102,20 +102,19 @@ function setVisitorCookie(
   });
 }
 
-/* Récupération des coordonnées bancaires */
+/* Récupération des coordonnées bancaires de la roue */
 export async function GET() {
   try {
     const supabase = getSupabaseAdmin();
 
     const { data, error } = await supabase
-      .from("parametres_bancaires")
-      .select("titulaire, banque, iban, bic, instructions")
-      .order("id", { ascending: false })
-      .limit(1)
+      .from("roue_parametres")
+      .select("titulaire, banque, iban, bic, instructions, roue_active")
+      .eq("id", 1)
       .maybeSingle();
 
     if (error) {
-      console.error("Erreur coordonnées bancaires :", error);
+      console.error("Erreur coordonnées bancaires roue :", error);
 
       return NextResponse.json(
         { error: "Impossible de récupérer les coordonnées bancaires." },
@@ -213,7 +212,10 @@ export async function POST(request: NextRequest) {
 
       if (!extension) {
         return NextResponse.json(
-          { error: "Format de justificatif non accepté. Utilisez JPG, PNG, WEBP ou PDF." },
+          {
+            error:
+              "Format de justificatif non accepté. Utilisez JPG, PNG, WEBP ou PDF.",
+          },
           { status: 400 }
         );
       }
