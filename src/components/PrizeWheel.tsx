@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Prize = {
   id: string | number;
@@ -21,7 +22,19 @@ type ApiResponse = {
   message?: string;
 };
 
+type Pack = {
+  tours: number;
+  montant: number;
+};
+
 const COLORS = ["#171717", "#b91c1c"];
+
+const PACKS: Record<string, Pack> = {
+  pack_5: { tours: 5, montant: 2.99 },
+  pack_15: { tours: 15, montant: 7.99 },
+  pack_40: { tours: 40, montant: 17.99 },
+  pack_100: { tours: 100, montant: 34.99 },
+};
 
 function getIcon(type: string) {
   switch (type) {
@@ -53,6 +66,8 @@ function getLabel(prize: Prize) {
 }
 
 export default function PrizeWheel() {
+  const router = useRouter();
+
   const [lots, setLots] = useState<Prize[]>([]);
   const [loading, setLoading] = useState(true);
   const [spinning, setSpinning] = useState(false);
@@ -192,12 +207,10 @@ export default function PrizeWheel() {
 
       if (response.status === 429) {
         setNextSpin(data.next_spin_at || null);
-
         setMessage(
           data.message ||
             "Vous avez déjà participé. Revenez dans 24 heures !"
         );
-
         setSpinning(false);
         return;
       }
@@ -219,11 +232,8 @@ export default function PrizeWheel() {
       animateToPrize(matchingLot, false, data.next_spin_at || null);
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Une erreur est survenue."
+        error instanceof Error ? error.message : "Une erreur est survenue."
       );
-
       setSpinning(false);
     }
   }
@@ -255,21 +265,20 @@ export default function PrizeWheel() {
     });
   }
 
+  function choosePack(code: string) {
+    if (!PACKS[code]) return;
+    router.push(`/roue/achat?pack=${code}`);
+  }
+
   return (
     <section className="flex w-full flex-col items-center justify-center bg-transparent p-0 text-white">
-
-      {/* ROUE PLUS PETITE */}
       <div className="relative w-[180px] max-w-full sm:w-[210px]">
-
-        {/* HALO EXTÉRIEUR */}
         <div className="absolute -inset-2 rounded-full border-2 border-yellow-500/70 shadow-[0_0_10px_rgba(250,204,21,0.35)]" />
 
-        {/* FLÈCHE FIXE */}
         <div className="absolute -top-4 left-1/2 z-30 -translate-x-1/2 text-2xl leading-none text-yellow-300 drop-shadow-[0_0_5px_rgba(250,204,21,0.6)]">
           ▼
         </div>
 
-        {/* ROUE */}
         <div
           className="relative aspect-square overflow-hidden rounded-full border-[4px] border-yellow-500/90 shadow-[0_0_15px_rgba(250,204,21,0.35)]"
           style={{
@@ -280,11 +289,9 @@ export default function PrizeWheel() {
             background: gradient,
           }}
         >
-          {/* CASES */}
           {segments.map((segment) => {
             const radians = (segment.centerAngle * Math.PI) / 180;
             const radiusPercent = 33;
-
             const left = 50 + Math.sin(radians) * radiusPercent;
             const top = 50 - Math.cos(radians) * radiusPercent;
 
@@ -292,15 +299,11 @@ export default function PrizeWheel() {
               <div
                 key={String(segment.lot.id)}
                 className="absolute z-[2] flex h-[32px] w-[39px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-md border border-yellow-300/90 bg-black/95 px-0.5 text-center shadow-sm sm:h-[36px] sm:w-[44px]"
-                style={{
-                  left: `${left}%`,
-                  top: `${top}%`,
-                }}
+                style={{ left: `${left}%`, top: `${top}%` }}
               >
                 <span className="text-xs leading-none sm:text-sm">
                   {getIcon(segment.lot.type)}
                 </span>
-
                 <span className="mt-0.5 text-[5px] font-black leading-tight text-white sm:text-[6px]">
                   {getLabel(segment.lot)}
                 </span>
@@ -308,7 +311,6 @@ export default function PrizeWheel() {
             );
           })}
 
-          {/* CENTRE MONKEY CAR */}
           <div className="absolute left-1/2 top-1/2 z-20 flex h-[46px] w-[46px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-yellow-500 bg-black shadow-[0_0_10px_rgba(250,204,21,0.35)] sm:h-[52px] sm:w-[52px]">
             <span className="text-center text-[8px] font-black leading-tight sm:text-[10px]">
               MONKEY
@@ -318,7 +320,6 @@ export default function PrizeWheel() {
         </div>
       </div>
 
-      {/* BOUTON */}
       <button
         type="button"
         onClick={spinWheel}
@@ -333,10 +334,9 @@ export default function PrizeWheel() {
       </button>
 
       <p className="mt-2 text-center text-[8px] text-white/65">
-        1 participation toutes les 24 heures
+        1 participation gratuite toutes les 24 heures
       </p>
 
-      {/* MODE TEST LOCAL */}
       {showTestTools && !loading && lots.length > 0 && (
         <div className="mt-2 w-full max-w-[230px] rounded-lg border border-yellow-500/40 bg-black/85 p-2">
           <p className="mb-2 text-center text-[8px] font-bold uppercase tracking-wider text-yellow-300">
@@ -371,12 +371,9 @@ export default function PrizeWheel() {
         </div>
       )}
 
-      {/* RÉSULTAT */}
       {message && (
         <div className="mt-3 w-full rounded-lg border border-yellow-500/30 bg-black/85 p-2 text-center">
-          <p className="text-[9px] font-bold text-yellow-300">
-            {message}
-          </p>
+          <p className="text-[9px] font-bold text-yellow-300">{message}</p>
 
           {result && (
             <p className="mt-2 text-[10px] font-black text-white">
@@ -392,6 +389,37 @@ export default function PrizeWheel() {
           )}
         </div>
       )}
+
+      <div className="mt-6 w-full max-w-[420px] rounded-xl border border-yellow-500/50 bg-black/90 p-4 shadow-lg">
+        <h3 className="text-center text-base font-black uppercase text-yellow-300">
+          Acheter des tours
+        </h3>
+
+        <p className="mt-1 text-center text-[10px] text-white/65">
+          Choisissez votre pack pour profiter de participations supplémentaires.
+        </p>
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {Object.entries(PACKS).map(([code, pack]) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => choosePack(code)}
+              className="rounded-lg border border-white/25 bg-white/5 p-3 text-center transition hover:border-yellow-300 hover:bg-red-800/70"
+            >
+              <span className="block text-sm font-black text-white">
+                {pack.tours} tours
+              </span>
+              <span className="mt-1 block text-xs font-bold text-yellow-300">
+                {pack.montant.toFixed(2).replace(".", ",")} €
+              </span>
+              <span className="mt-2 block text-[9px] font-bold text-yellow-200">
+                CHOISIR CE PACK
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
