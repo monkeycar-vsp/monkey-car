@@ -1042,7 +1042,148 @@ export async function POST(request: Request) {
     }
 
     // ==========================================
-    // COORDONNÉES BANCAIRES
+    // PARAMÈTRES BANCAIRES DE LA ROUE
+    // ==========================================
+
+    // Charger les paramètres de la roue (ligne unique id = 1).
+    if (action === "roue_settings_get") {
+      const { data, error } = await supabase
+        .from("roue_parametres")
+        .select("id, roue_active, titulaire, banque, iban, bic, instructions, updated_at")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Erreur lecture paramètres de la roue :", error);
+        return NextResponse.json(
+          { error: "Impossible de charger les paramètres de la roue.", code: error.code },
+          { status: 500 }
+        );
+      }
+
+      const settings = data || {
+        id: 1,
+        roue_active: true,
+        titulaire: "",
+        banque: "",
+        iban: "",
+        bic: "",
+        instructions: "",
+      };
+
+      return NextResponse.json(
+        { success: true, settings },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    // Enregistrer les coordonnées bancaires et l'état de la roue.
+    if (action === "roue_settings_save") {
+      const titulaire = readText(body.titulaire, "titulaire", 150);
+      const banque = readText(body.banque, "banque", 150);
+      const iban = readText(body.iban, "IBAN", 50);
+      const bic = readText(body.bic, "BIC", 20);
+      const instructions = readText(body.instructions, "instructions", 2000);
+
+      if (typeof body.roue_active !== "boolean") {
+        return NextResponse.json(
+          { error: "L'état de visibilité de la roue est invalide." },
+          { status: 400 }
+        );
+      }
+
+      const hasAnyBankField = Boolean(titulaire || banque || iban || bic || instructions);
+      if (hasAnyBankField && (!titulaire || !banque || !iban)) {
+        return NextResponse.json(
+          { error: "Pour renseigner le compte bancaire, le titulaire, la banque et l'IBAN sont obligatoires." },
+          { status: 400 }
+        );
+      }
+
+      const normalizedIban = iban.replace(/\s/g, "");
+      if (iban && (normalizedIban.length < 15 || normalizedIban.length > 34 || !/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/i.test(normalizedIban))) {
+        return NextResponse.json(
+          { error: "Le format de l'IBAN est invalide." },
+          { status: 400 }
+        );
+      }
+
+      if (bic && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/i.test(bic)) {
+        return NextResponse.json(
+          { error: "Le format du BIC est invalide." },
+          { status: 400 }
+        );
+      }
+
+      const settingsToSave = {
+        id: 1,
+        roue_active: body.roue_active,
+        titulaire,
+        banque,
+        iban,
+        bic,
+        instructions,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data, error } = await supabase
+        .from("roue_parametres")
+        .upsert(settingsToSave, { onConflict: "id" })
+        .select("id, roue_active, titulaire, banque, iban, bic, instructions, updated_at")
+        .single();
+
+      if (error) {
+        console.error("Erreur enregistrement paramètres de la roue :", error);
+        return NextResponse.json(
+          { error: "Impossible d'enregistrer les paramètres de la roue.", code: error.code },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        { success: true, settings: data, message: "Les paramètres de la roue ont été enregistrés." },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    // Activer ou masquer la roue sans modifier les coordonnées bancaires.
+    if (action === "roue_settings_toggle") {
+      if (typeof body.roue_active !== "boolean") {
+        return NextResponse.json(
+          { error: "L'état de visibilité de la roue est invalide." },
+          { status: 400 }
+        );
+      }
+
+      const { data, error } = await supabase
+        .from("roue_parametres")
+        .upsert(
+          { id: 1, roue_active: body.roue_active, updated_at: new Date().toISOString() },
+          { onConflict: "id" }
+        )
+        .select("id, roue_active, titulaire, banque, iban, bic, instructions, updated_at")
+        .single();
+
+      if (error) {
+        console.error("Erreur modification visibilité de la roue :", error);
+        return NextResponse.json(
+          { error: "Impossible de modifier la visibilité de la roue.", code: error.code },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          success: true,
+          settings: data,
+          message: body.roue_active ? "La roue est maintenant visible." : "La roue est masquée.",
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    // ==========================================
+    // COORDONNÉES BANCAIRES GÉNÉRALES (hors roue)
     // ==========================================
 
     if (action !== "save") {
