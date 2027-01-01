@@ -67,19 +67,40 @@ const isSameTruck = (a: any, b: any) => {
   );
 };
 
-const mergeVehicles = (existing: any, incoming: any) => ({
-  ...existing,
-  ...incoming,
-  id: existing.id ?? incoming.id,
-  supabaseVehicleId:
-    existing.supabaseVehicleId ?? incoming.supabaseVehicleId,
-  images: [
-    ...new Set([
-      ...getImages(incoming.images),
-      ...getImages(existing.images),
-    ]),
-  ],
-});
+// FUSION DES VÉHICULES
+// Les informations de disponibilité de Supabase sont prioritaires.
+const mergeVehicles = (existing: any, incoming: any) => {
+  const existingIsFromSupabase =
+    existing.supabaseVehicleId !== null &&
+    existing.supabaseVehicleId !== undefined;
+
+  const incomingIsFromSupabase =
+    incoming.supabaseVehicleId !== null &&
+    incoming.supabaseVehicleId !== undefined;
+
+  const availability = incomingIsFromSupabase
+    ? incoming.availability
+    : existingIsFromSupabase
+      ? existing.availability
+      : incoming.availability ?? existing.availability;
+
+  return {
+    ...existing,
+    ...incoming,
+    id: existing.id ?? incoming.id,
+    supabaseVehicleId:
+      existing.supabaseVehicleId ??
+      incoming.supabaseVehicleId ??
+      null,
+    availability,
+    images: [
+      ...new Set([
+        ...getImages(incoming.images),
+        ...getImages(existing.images),
+      ]),
+    ],
+  };
+};
 
 const emptyFilters = {
   search: "",
@@ -262,7 +283,7 @@ export default function VehiculesPage() {
           category: v.categorie || v.category || "Citadine",
         }));
 
-        // 2. FUSION DES VÉHICULES SANS DOUBLONS
+        // 2. FUSION DES VÉHICULES SUPABASE SANS DOUBLONS
 
         const combined: any[] = [];
 
@@ -306,7 +327,7 @@ export default function VehiculesPage() {
           }
         });
 
-        // 4. AFFICHAGE DU CATALOGUE SANS ATTENDRE LES PROMOTIONS
+        // 4. AFFICHAGE DU CATALOGUE
 
         if (active) {
           setVehicles(
@@ -317,7 +338,7 @@ export default function VehiculesPage() {
           );
         }
 
-        // 5. LECTURE DIRECTE DES PROMOTIONS DANS SUPABASE
+        // 5. LECTURE DES PROMOTIONS SUPABASE
 
         let promotions: any[] = [];
 
@@ -329,8 +350,6 @@ export default function VehiculesPage() {
         } = await supabase
           .from("promotions")
           .select("*");
-
-        // DIAGNOSTIC : DONNÉES BRUTES RENVOYÉES PAR SUPABASE
 
         console.log("DIAGNOSTIC PROMOTIONS :", {
           promotionData,

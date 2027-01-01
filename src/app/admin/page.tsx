@@ -1289,6 +1289,59 @@ export default function AdminPage() {
     await loadData();
   };
 
+  // CHANGER LA DISPONIBILITÉ D'UN VÉHICULE
+  const setVehicleAvailability = async (
+    vehicle: any,
+    newAvailability: "Disponible" | "Réservé" | "Vendu"
+  ) => {
+    if (loading) return;
+
+    const confirmed = window.confirm(
+      `Confirmer le changement du statut de ${vehicle.marque || "ce véhicule"} ${vehicle.modèle || ""} vers « ${newAvailability} » ?`
+    );
+    if (!confirmed) return;
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const { data, error } = await supabase
+        .from("Véhicules")
+        .update({ disponibilité: newAvailability })
+        .eq("id", vehicle.id)
+        .select("id, disponibilité")
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error(
+          "Aucune ligne n'a été modifiée. Vérifie l'identifiant du véhicule et les règles RLS/policies de la table « Véhicules » dans Supabase."
+        );
+      }
+
+      setVehicles((previous) =>
+        previous.map((item) =>
+          item.id === vehicle.id
+            ? { ...item, disponibilité: data.disponibilité || newAvailability }
+            : item
+        )
+      );
+
+      setMessage(
+        `${vehicle.marque || "Véhicule"} ${vehicle.modèle || ""} : statut enregistré comme « ${newAvailability} ».`
+      );
+    } catch (error: any) {
+      console.error("Erreur changement disponibilité véhicule :", error);
+      setMessage(
+        "Impossible de modifier le statut : " +
+          (error?.message || "Erreur inconnue.")
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // SUPPRIMER UN VÉHICULE
   const deleteVehicle = async (id: number) => {
     const confirmed = window.confirm(
@@ -2268,9 +2321,49 @@ export default function AdminPage() {
                   </p>
 
                   <div className="flex flex-wrap gap-2 mt-4">
+                    {vehicle.disponibilité === "Disponible" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVehicleAvailability(vehicle, "Réservé")
+                        }
+                        disabled={loading}
+                        className="bg-orange-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+                      >
+                        Marquer réservé
+                      </button>
+                    )}
+
+                    {vehicle.disponibilité === "Réservé" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVehicleAvailability(vehicle, "Disponible")
+                        }
+                        disabled={loading}
+                        className="bg-green-700 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+                      >
+                        Remettre disponible
+                      </button>
+                    )}
+
+                    {vehicle.disponibilité !== "Vendu" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVehicleAvailability(vehicle, "Vendu")
+                        }
+                        disabled={loading}
+                        className="bg-gray-700 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
+                      >
+                        Marquer vendu
+                      </button>
+                    )}
+
                     <button
                       onClick={() => editVehicle(vehicle)}
-                      className="bg-blue-600 text-white px-4 py-2 rounded text-sm"
+                      disabled={loading}
+                      className="bg-blue-600 text-white px-4 py-2 rounded text-sm disabled:opacity-50"
                     >
                       Modifier
                     </button>
