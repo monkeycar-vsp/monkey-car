@@ -10,7 +10,19 @@ export default function PanierPage() {
   const [address, setAddress] = useState("");
   const [country, setCountry] = useState("france");
   const [payOnDelivery, setPayOnDelivery] = useState(false);
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [deliveryTime, setDeliveryTime] = useState("");
   const [cartLoaded, setCartLoaded] = useState(false);
+
+  // Date locale au format YYYY-MM-DD.
+  const getToday = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
 
   // Récupérer le panier enregistré.
   useEffect(() => {
@@ -137,9 +149,11 @@ export default function PanierPage() {
         }
       }
 
-      if (value.startsWith("http://") ||
-          value.startsWith("https://") ||
-          value.startsWith("/")) {
+      if (
+        value.startsWith("http://") ||
+        value.startsWith("https://") ||
+        value.startsWith("/")
+      ) {
         return value;
       }
 
@@ -173,7 +187,7 @@ export default function PanierPage() {
       : 200
     : 0;
 
-  // Le paiement à la livraison est disponible uniquement avec livraison.
+  // Paiement à la livraison.
   const effectivePayOnDelivery =
     delivery && payOnDelivery;
 
@@ -218,6 +232,21 @@ export default function PanierPage() {
       return;
     }
 
+    if (delivery && !deliveryDate) {
+      alert("Veuillez choisir une date de livraison.");
+      return;
+    }
+
+    if (delivery && deliveryDate < getToday()) {
+      alert("Veuillez choisir une date de livraison valide.");
+      return;
+    }
+
+    if (delivery && !deliveryTime) {
+      alert("Veuillez choisir une heure de livraison.");
+      return;
+    }
+
     if (vehicleTotal <= 0) {
       alert("Le montant de votre panier est invalide.");
       return;
@@ -227,6 +256,8 @@ export default function PanierPage() {
       delivery,
       address: delivery ? address.trim() : "",
       country: delivery ? country : "",
+      deliveryDate: delivery ? deliveryDate : "",
+      deliveryTime: delivery ? deliveryTime : "",
       payOnDelivery: effectivePayOnDelivery,
       vehicleTotal,
       deliveryFee,
@@ -391,6 +422,8 @@ export default function PanierPage() {
                   onClick={() => {
                     setDelivery(false);
                     setPayOnDelivery(false);
+                    setDeliveryDate("");
+                    setDeliveryTime("");
                   }}
                   className={`px-6 py-2 rounded-lg font-medium transition ${
                     !delivery
@@ -403,7 +436,10 @@ export default function PanierPage() {
               </div>
 
               {delivery && (
-                <div className="space-y-4">
+                <div className="space-y-5">
+
+                  {/* PAYS */}
+
                   <div>
                     <label className="block mb-1 font-medium">
                       Pays de livraison
@@ -424,9 +460,11 @@ export default function PanierPage() {
                     </select>
                   </div>
 
+                  {/* ADRESSE */}
+
                   <div>
                     <label className="block mb-1 font-medium">
-                      Adresse complète de livraison
+                      Adresse complète de livraison *
                     </label>
 
                     <textarea
@@ -436,6 +474,66 @@ export default function PanierPage() {
                       className="w-full border rounded-lg px-4 py-3 h-24"
                     />
                   </div>
+
+                  {/* DATE ET HEURE DE LIVRAISON */}
+
+                  <div className="border border-red-100 bg-red-50/50 rounded-xl p-5">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="bg-red-100 text-red-600 p-3 rounded-lg">
+                        <span className="text-xl">📅</span>
+                      </div>
+
+                      <div>
+                        <h3 className="font-bold text-lg">
+                          Date et heure de livraison
+                        </h3>
+
+                        <p className="text-sm text-gray-600">
+                          Indiquez vos disponibilités.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+
+                      <div>
+                        <label className="block mb-2 font-medium">
+                          Jour de livraison souhaité *
+                        </label>
+
+                        <input
+                          type="date"
+                          value={deliveryDate}
+                          min={getToday()}
+                          onChange={(e) => setDeliveryDate(e.target.value)}
+                          className="w-full border border-gray-300 bg-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block mb-2 font-medium">
+                          Heure de livraison souhaitée *
+                        </label>
+
+                        <input
+                          type="time"
+                          value={deliveryTime}
+                          onChange={(e) => setDeliveryTime(e.target.value)}
+                          className="w-full border border-gray-300 bg-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500"
+                          required
+                        />
+                      </div>
+
+                    </div>
+
+                    <p className="text-xs text-gray-500 mt-4">
+                      Votre date et votre heure seront transmises à notre
+                      service livraison. Le créneau sera confirmé par
+                      notre équipe après vérification de la disponibilité.
+                    </p>
+                  </div>
+
                 </div>
               )}
             </div>
@@ -501,6 +599,21 @@ export default function PanierPage() {
                 <p className="mb-2">
                   Frais de livraison :{" "}
                   {deliveryFee.toLocaleString("fr-FR")} €
+                </p>
+              )}
+
+              {delivery && deliveryDate && (
+                <p className="mb-2 text-gray-600">
+                  Date souhaitée :{" "}
+                  {new Date(
+                    `${deliveryDate}T12:00:00`
+                  ).toLocaleDateString("fr-FR")}
+                </p>
+              )}
+
+              {delivery && deliveryTime && (
+                <p className="mb-2 text-gray-600">
+                  Heure souhaitée : {deliveryTime}
                 </p>
               )}
 

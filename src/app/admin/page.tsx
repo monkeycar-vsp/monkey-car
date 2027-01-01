@@ -2378,6 +2378,24 @@ export default function AdminPage() {
                     </p>
                   )}
 
+                  {order.date_livraison && (
+                    <p className="text-sm mt-2">
+                      Date souhaitée de livraison :{" "}
+                      <strong>
+                        {new Date(
+                          order.date_livraison + "T12:00:00"
+                        ).toLocaleDateString("fr-FR")}
+                      </strong>
+                    </p>
+                  )}
+
+                  {order.heure_livraison && (
+                    <p className="text-sm">
+                      Heure souhaitée de livraison :{" "}
+                      <strong>{String(order.heure_livraison).slice(0, 5)}</strong>
+                    </p>
+                  )}
+
                   {order.pays && (
                     <p className="text-sm">
                       Pays : {order.pays}

@@ -14,6 +14,8 @@ type Checkout = {
   deliveryFee: number;
   amountToPayNow: number;
   amountOnDelivery: number;
+  deliveryDate?: string;
+  deliveryTime?: string;
   cart: any[];
 };
 
@@ -62,6 +64,14 @@ export default function CommandePage() {
       maximumFractionDigits: 2,
     }) + " €";
 
+  const formatDate = (value?: string) => {
+    if (!value) return "Non renseignée";
+
+    const date = new Date(value + "T12:00:00");
+
+    return date.toLocaleDateString("fr-FR");
+  };
+
   const valider = () => {
     const newErreurs: Record<string, string> = {};
 
@@ -83,6 +93,14 @@ export default function CommandePage() {
       newErreurs.adresse = "L'adresse de livraison est obligatoire.";
     }
 
+    if (checkout?.delivery && !checkout.deliveryDate) {
+      newErreurs.deliveryDate = "La date de livraison est obligatoire.";
+    }
+
+    if (checkout?.delivery && !checkout.deliveryTime) {
+      newErreurs.deliveryTime = "L'heure de livraison est obligatoire.";
+    }
+
     setErreurs(newErreurs);
     return Object.keys(newErreurs).length === 0;
   };
@@ -97,7 +115,6 @@ export default function CommandePage() {
         throw new Error("Votre panier est vide.");
       }
 
-      // Vérification des véhicules et conservation des prix promotionnels.
       const cart = checkout.cart.map((item: any) => {
         if (!item || item.id === undefined) {
           throw new Error("Un véhicule du panier est invalide.");
@@ -139,7 +156,6 @@ export default function CommandePage() {
         };
       });
 
-      // Recalcul des montants à partir du panier.
       const vehicleTotal = Number(
         cart.reduce(
           (sum, item) => sum + item.price * item.quantity,
@@ -185,52 +201,43 @@ export default function CommandePage() {
         throw new Error("L'adresse de livraison est obligatoire.");
       }
 
-      // Génération du numéro de suivi.
+      // Date et heure de livraison souhaitées.
+      const dateLivraison = delivery
+        ? checkout.deliveryDate || null
+        : null;
+
+      const heureLivraison = delivery
+        ? checkout.deliveryTime || null
+        : null;
+
+      if (delivery && (!dateLivraison || !heureLivraison)) {
+        throw new Error(
+          "Veuillez sélectionner une date et une heure de livraison dans votre panier."
+        );
+      }
+
       const suivi =
         "MC-" +
         Math.floor(10000000 + Math.random() * 90000000);
-
-      /*
-       * NOMS DES COLONNES REPRIS DE TA TABLE SUPABASE :
-       * nom
-       * téléphone
-       * adresse
-       * total
-       * véhicules
-       * suivi
-       * statut
-       * Courriel
-       * total_véhicules
-       * frais_livraison
-       * montant_à_payer
-       * montant_à_payer_livraison
-       * mode_paiement
-       * pays_livraison
-       * adresse_livraison
-       * statut_paiement
-       */
 
       const orderData = {
         nom: nom.trim(),
         telephone: telephone.trim(),
         adresse: adresse.trim(),
 
-        // La colonne total est de type entier dans ta base.
         total: Math.round(total),
 
-        // La colonne véhicules est de type texte.
         "véhicules": JSON.stringify(cart),
 
         suivi,
         statut: "en_attente",
 
-        // Respect de la majuscule indiquée dans ta capture.
-        "courriel": mail.trim(),
+        courriel: mail.trim(),
 
         total_vehicules: vehicleTotal,
         frais_livraison: deliveryFee,
         montant_a_payer: amountToPayNow,
-       montant_a_payer_livraison: amountOnDelivery,
+        montant_a_payer_livraison: amountOnDelivery,
 
         mode_paiement: payOnDelivery
           ? "vehicule_livraison"
@@ -238,10 +245,14 @@ export default function CommandePage() {
 
         pays_livraison: delivery ? country : null,
         adresse_livraison: delivery ? adresse.trim() : null,
+
+        // Nouvelles colonnes Supabase.
+        date_livraison: dateLivraison,
+        heure_livraison: heureLivraison,
+
         statut_paiement: "en_attente",
       };
 
-      // Enregistrement réel dans Supabase.
       const { error } = await supabase
         .from("commandes")
         .insert([orderData]);
@@ -251,12 +262,11 @@ export default function CommandePage() {
         throw new Error(error.message);
       }
 
-      // Nettoyage uniquement après confirmation de l'enregistrement.
       localStorage.removeItem("cart");
       localStorage.removeItem("monkeycar_checkout");
+
       window.dispatchEvent(new Event("monkeycar-cart-updated"));
 
-      // Redirection après enregistrement réussi.
       router.push("/livraison?num=" + encodeURIComponent(suivi));
     } catch (error: any) {
       console.error("Erreur de commande :", error);
@@ -336,6 +346,19 @@ export default function CommandePage() {
               </span>
             </div>
           ))}
+
+          {checkout.delivery && (
+            <div className="border-t mt-3 pt-3 space-y-1 text-sm">
+              <p>
+                **Date souhaitée :**{" "}
+                {formatDate(checkout.deliveryDate)}
+              </p>
+              <p>
+                **Heure souhaitée :**{" "}
+                {checkout.deliveryTime || "Non renseignée"}
+              </p>
+            </div>
+          )}
 
           <div className="border-t mt-3 pt-3 space-y-2">
             <p>
