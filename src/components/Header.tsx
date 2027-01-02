@@ -1,4 +1,4 @@
-
+```tsx
 "use client";
 
 import Link from "next/link";
@@ -164,10 +164,6 @@ export default function Header() {
               Contact
             </Link>
 
-            <Link href="/admin" className="hover:text-red-500 transition text-sm">
-              Admin
-            </Link>
-
             <Link
               href="/panier"
               className="bg-red-600 hover:bg-red-700 px-4 py-3 rounded-lg font-semibold transition"
@@ -231,10 +227,6 @@ export default function Header() {
             Contact
           </Link>
 
-          <Link href="/admin" onClick={() => setOpen(false)} className="block hover:text-red-500">
-            Admin
-          </Link>
-
           <Link
             href="/panier"
             onClick={() => setOpen(false)}
@@ -247,3 +239,4 @@ export default function Header() {
     </header>
   );
 }
+```
