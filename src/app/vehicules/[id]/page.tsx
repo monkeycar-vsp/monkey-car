@@ -163,18 +163,35 @@ export default function VehiclePage() {
         const combined = [...mapped];
 
         localVehicles.forEach((local: any) => {
-          const index = combined.findIndex((item) =>
-            sameVehicle(item, local)
+          // On essaie d'abord de retrouver le véhicule avec son identifiant,
+          // puis avec ses caractéristiques si les identifiants diffèrent.
+          const indexById = combined.findIndex((item) =>
+            (item.id !== null && item.id !== undefined &&
+              String(item.id) === String(local.id)) ||
+            (item.databaseId !== null && item.databaseId !== undefined &&
+              String(item.databaseId) === String(local.id))
           );
+
+          const index = indexById !== -1
+            ? indexById
+            : combined.findIndex((item) => sameVehicle(item, local));
 
           if (index !== -1) {
             const supabaseVehicle = combined[index];
+            const supabaseStatus = String(
+              supabaseVehicle.availability ?? ""
+            ).trim();
 
             combined[index] = {
-              ...supabaseVehicle,
               ...local,
-              id: supabaseVehicle.id,
-              databaseId: supabaseVehicle.databaseId,
+              ...supabaseVehicle,
+              // Les identifiants Supabase restent prioritaires.
+              id: supabaseVehicle.id ?? local.id,
+              databaseId: supabaseVehicle.databaseId ?? null,
+              // Le statut enregistré dans Supabase est prioritaire dès qu'il
+              // est renseigné, afin d'éviter un statut différent du catalogue.
+              availability:
+                supabaseStatus || local.availability || "Disponibilité à confirmer",
               images:
                 getImages(local.images).length > 0
                   ? getImages(local.images)
@@ -727,14 +744,22 @@ export default function VehiclePage() {
             )}
 
             <div className="mt-6 space-y-3">
-              <div className={available ? "" : "opacity-50 pointer-events-none"}>
+              {available ? (
                 <AddToCartButton vehicle={vehicle} />
-              </div>
-
-              {!available && (
-                <p className="text-sm text-red-600 font-semibold">
-                  Ce véhicule n'est actuellement pas disponible à l'achat.
-                </p>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    className="w-full rounded-xl bg-gray-300 text-gray-600 py-3 px-5 font-bold text-base cursor-not-allowed"
+                  >
+                    Véhicule réservé
+                  </button>
+                  <p className="text-sm text-red-600 font-semibold">
+                    Ce véhicule n'est actuellement pas disponible à l'achat.
+                  </p>
+                </>
               )}
 
               <a
